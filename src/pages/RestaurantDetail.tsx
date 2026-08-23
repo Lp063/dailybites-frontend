@@ -26,7 +26,19 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { adminApi, formatCurrency, restaurantApi, type UpdateRestaurantPayload } from '../lib/api';
+import {
+  adminApi,
+  bagApi,
+  formatCurrency,
+  restaurantApi,
+  BAG_CATEGORIES,
+  BAG_SIZES,
+  type BagCategory,
+  type BagSize,
+  type CreateBagPayload,
+  type UpdateBagPayload,
+  type UpdateRestaurantPayload,
+} from '../lib/api';
 import { StatusBadge } from '../components/StatusBadge';
 import {
   ScheduleEditorDialog,
@@ -67,6 +79,7 @@ type RestaurantDetailData = {
     quantity: number;
     quantityRemaining: number;
     isActive: boolean;
+    soldOrLockedAt?: string | null;
   }[];
   count: {
     orders: number;
@@ -88,16 +101,29 @@ type RestaurantProfileForm = {
   isSoleProprietor: boolean;
 };
 
+type BagForm = {
+  size: BagSize;
+  category: BagCategory;
+  description: string;
+  estimatedValueMin: string;
+  pickupStart: string;
+  pickupDurationMinutes: string;
+  quantity: string;
+  sellingPrice: string;
+};
+
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-const RESTAURANT_CATEGORIES = [
-  'MEALS',
-  'BREADPASTRIES',
-  'GROCERIES',
-  'FLOWERSPLANTS',
-  'PETFOOD',
-  'OTHER',
-] as const;
+const EMPTY_BAG_FORM: BagForm = {
+  size: 'MEDIUM',
+  category: 'MEALS',
+  description: '',
+  estimatedValueMin: '',
+  pickupStart: '',
+  pickupDurationMinutes: '60',
+  quantity: '1',
+  sellingPrice: '',
+};
 
 function profileFormFromRestaurant(
   restaurant: RestaurantDetailData
@@ -118,8 +144,23 @@ function profileFormFromRestaurant(
   };
 }
 
+// All BAG_CATEGORIES values are already SCREAMING_SNAKE_CASE
+// (e.g. "BREAD_PASTRIES"), so the only transform needed is underscore -> space.
+// Do not add a camelCase-splitting regex here — it will mangle already-correct
+// all-caps strings into single spaced-out letters.
 function categoryLabel(category: string) {
-  return category.replace(/([A-Z])/g, ' $1').trim();
+  return category.replace(/_/g, ' ');
+}
+
+// Converts an ISO pickupStart/pickupEnd pair on an existing bag into the
+// local <input type="datetime-local"> string plus a duration in minutes,
+// so the edit dialog can prefill both fields from what the API returns.
+function toDatetimeLocalInput(iso: string): string {
+  const date = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
+    date.getDate()
+  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 export function RestaurantDetail() {
@@ -143,6 +184,20 @@ export function RestaurantDetail() {
   const [showScheduleDialog, setShowScheduleDialog] = useState(false);
   const [scheduleSaving, setScheduleSaving] = useState(false);
   const [scheduleSuccess, setScheduleSuccess] = useState('');
+
+  // Bag management state
+  const [showBagDialog, setShowBagDialog] = useState(false);
+  const [bagDialogMode, setBagDialogMode] = useState<'create' | 'edit'>('create');
+  const [editingBagId, setEditingBagId] = useState<string | null>(null);
+  const [bagLocked, setBagLocked] = useState(false);
+  const [bagForm, setBagForm] = useState<BagForm>(EMPTY_BAG_FORM);
+  const [bagSaving, setBagSaving] = useState(false);
+  const [bagError, setBagError] = useState('');
+  const [bagSuccess, setBagSuccess] = useState('');
+  const [showDeactivateDialog, setShowDeactivateDialog] = useState(false);
+  const [deactivatingBagId, setDeactivatingBagId] = useState<string | null>(null);
+  const [deactivating, setDeactivating] = useState(false);
+  const [deactivateError, setDeactivateError] = useState('');
 
   const load = useCallback(async () => {
     if (!id) {
@@ -278,6 +333,155 @@ export function RestaurantDetail() {
     }
   }
 
+  function openCreateBagDialog() {
+    setBagDialogMode('create');
+    setEditingBagId(null);
+    setBagLocked(false);
+    setBagError('');
+    setBagForm(EMPTY_BAG_FORM);
+    setShowBagDialog(true);
+  }
+
+  async function openEditBagDialog(bagId: string) {
+    if (!id) {
+      return;
+    }
+
+    setBagDialogMode('edit');
+    setEditingBagId(bagId);
+    setBagLocked(false);
+    setBagError('');
+    setBagSuccess('');
+    setShowBagDialog(true);
+
+    try {
+      const response = await bagApi.getBag(id, bagId);
+      const bag = response.data;
+
+      setBagLocked(bag.soldOrLockedAt !== null);
+      setBagForm({
+        size: bag.size as BagSize,
+        category: bag.category as BagCategory,
+        description: bag.description ?? '',
+        estimatedValueMin: String(bag.estimatedValueMin),
+        pickupStart: toDatetimeLocalInput(bag.pickupStart),
+        pickupDurationMinutes: String(
+          Math.round(
+            (new Date(bag.pickupEnd).getTime() - new Date(bag.pickupStart).getTime()) /
+              60000
+          )
+        ),
+        quantity: String(bag.quantity),
+        sellingPrice: String(bag.sellingPrice),
+      });
+    } catch {
+      setBagError('Unable to load bag details');
+    }
+  }
+
+  function closeBagDialog() {
+    if (bagSaving) {
+      return;
+    }
+
+    setShowBagDialog(false);
+    setBagError('');
+  }
+
+  function updateBagField<K extends keyof BagForm>(field: K, value: BagForm[K]) {
+    setBagForm((current) => ({
+      ...current,
+      [field]: value,
+    }));
+  }
+
+  async function saveBag() {
+    if (!id) {
+      return;
+    }
+
+    setBagSaving(true);
+    setBagError('');
+    setBagSuccess('');
+
+    try {
+      if (bagDialogMode === 'create') {
+        const payload: CreateBagPayload = {
+          size: bagForm.size,
+          category: bagForm.category,
+          description: bagForm.description.trim() || undefined,
+          estimatedValueMin: Number(bagForm.estimatedValueMin),
+          pickupStart: new Date(bagForm.pickupStart).toISOString(),
+          pickupDurationMinutes: Number(bagForm.pickupDurationMinutes),
+          quantity: Number(bagForm.quantity),
+          sellingPrice: Number(bagForm.sellingPrice),
+        };
+
+        await bagApi.createBag(id, payload);
+        setBagSuccess('Bag created successfully');
+      } else if (editingBagId) {
+        const payload: UpdateBagPayload = {
+          description: bagForm.description.trim() || undefined,
+          quantity: Number(bagForm.quantity),
+          sellingPrice: Number(bagForm.sellingPrice),
+          pickupStart: new Date(bagForm.pickupStart).toISOString(),
+          pickupDurationMinutes: Number(bagForm.pickupDurationMinutes),
+        };
+
+        await bagApi.updateBag(id, editingBagId, payload);
+        setBagSuccess('Bag updated successfully');
+      }
+
+      await load();
+      setShowBagDialog(false);
+    } catch (err: any) {
+      if (err?.response?.status === 423) {
+        setBagError('This bag has already been ordered and can no longer be edited.');
+      } else {
+        setBagError(
+          bagDialogMode === 'create' ? 'Failed to create bag' : 'Failed to update bag'
+        );
+      }
+    } finally {
+      setBagSaving(false);
+    }
+  }
+
+  function openDeactivateDialog(bagId: string) {
+    setDeactivatingBagId(bagId);
+    setDeactivateError('');
+    setShowDeactivateDialog(true);
+  }
+
+  function closeDeactivateDialog() {
+    if (deactivating) {
+      return;
+    }
+
+    setShowDeactivateDialog(false);
+    setDeactivateError('');
+  }
+
+  async function confirmDeactivateBag() {
+    if (!id || !deactivatingBagId) {
+      return;
+    }
+
+    setDeactivating(true);
+    setDeactivateError('');
+
+    try {
+      await bagApi.deactivateBag(id, deactivatingBagId);
+      await load();
+      setShowDeactivateDialog(false);
+      setBagSuccess('Bag deactivated successfully');
+    } catch {
+      setDeactivateError('Failed to deactivate bag');
+    } finally {
+      setDeactivating(false);
+    }
+  }
+
   if (loading) {
     return (
       <Box sx={{ p: 4, display: 'flex', justifyContent: 'center' }}>
@@ -292,7 +496,7 @@ export function RestaurantDetail() {
 
   const detailRows: [string, ReactNode][] = [
     ['Owner email', restaurant.users.email],
-    ['Category', restaurant.category.replace(/_/g, ' ')],
+    ['Category', categoryLabel(restaurant.category)],
     ['Description', restaurant.description],
     [
       'Address',
@@ -308,6 +512,13 @@ export function RestaurantDetail() {
     ['GST', restaurant.gstNumber],
     ['Total orders', restaurant.count.orders],
   ];
+
+  const isBagFormValid =
+    bagForm.estimatedValueMin.trim() !== '' &&
+    bagForm.pickupStart.trim() !== '' &&
+    bagForm.pickupDurationMinutes.trim() !== '' &&
+    bagForm.quantity.trim() !== '' &&
+    bagForm.sellingPrice.trim() !== '';
 
   return (
     <Stack spacing={3}>
@@ -371,6 +582,8 @@ export function RestaurantDetail() {
       {scheduleSuccess ? (
         <Alert severity="success">{scheduleSuccess}</Alert>
       ) : null}
+      {bagSuccess ? <Alert severity="success">{bagSuccess}</Alert> : null}
+
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, md: 6 }}>
           <Card variant="outlined">
@@ -421,30 +634,28 @@ export function RestaurantDetail() {
         <Grid size={{ xs: 12, md: 6 }}>
           <Card variant="outlined">
             <CardContent>
-              <Typography variant="h6" sx={{ mb: 1 }}>
-                <Box
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 1,
-                    mb: 1,
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 1,
+                  mb: 1,
+                }}
+              >
+                <Typography variant="h6">Weekly schedule</Typography>
+
+                <Button
+                  size="small"
+                  variant="outlined"
+                  onClick={() => {
+                    setScheduleSuccess('');
+                    setShowScheduleDialog(true);
                   }}
                 >
-                  <Typography variant="h6">Weekly schedule</Typography>
-
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    onClick={() => {
-                      setScheduleSuccess('');
-                      setShowScheduleDialog(true);
-                    }}
-                  >
-                    Edit schedule
-                  </Button>
-                </Box>
-              </Typography>
+                  Edit schedule
+                </Button>
+              </Box>
 
               {restaurant.schedules.length === 0 ? (
                 <Typography variant="body2" color="text.secondary">
@@ -491,11 +702,17 @@ export function RestaurantDetail() {
                   mb: 1,
                 }}
               >
-                <Typography variant="h6">Bags</Typography>
+                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1.5 }}>
+                  <Typography variant="h6">Bags</Typography>
 
-                <Typography variant="caption" color="text.secondary">
-                  {restaurant.bags.length} configured
-                </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {restaurant.bags.length} configured
+                  </Typography>
+                </Box>
+
+                <Button variant="outlined" size="small" onClick={openCreateBagDialog}>
+                  Add bag
+                </Button>
               </Box>
 
               {restaurant.bags.length === 0 ? (
@@ -512,6 +729,7 @@ export function RestaurantDetail() {
                       <TableCell>Price</TableCell>
                       <TableCell>Qty left</TableCell>
                       <TableCell>Active</TableCell>
+                      <TableCell align="right">Actions</TableCell>
                     </TableRow>
                   </TableHead>
 
@@ -519,13 +737,32 @@ export function RestaurantDetail() {
                     {restaurant.bags.map((bag) => (
                       <TableRow key={bag.id}>
                         <TableCell>{bag.size}</TableCell>
-                        <TableCell>{bag.category.replace(/_/g, ' ')}</TableCell>
+                        <TableCell>{categoryLabel(bag.category)}</TableCell>
                         <TableCell>{bag.displayValue}</TableCell>
                         <TableCell>{formatCurrency(Number(bag.sellingPrice))}</TableCell>
                         <TableCell>
                           {bag.quantityRemaining}/{bag.quantity}
                         </TableCell>
                         <TableCell>{bag.isActive ? 'Yes' : 'No'}</TableCell>
+                        <TableCell align="right">
+                          <Button
+                            size="small"
+                            aria-label={`Edit bag ${bag.size} ${bag.category}`}
+                            onClick={() => openEditBagDialog(bag.id)}
+                          >
+                            Edit
+                          </Button>
+
+                          <Button
+                            size="small"
+                            color="error"
+                            aria-label={`Deactivate bag ${bag.size} ${bag.category}`}
+                            onClick={() => openDeactivateDialog(bag.id)}
+                            disabled={!bag.isActive}
+                          >
+                            Deactivate
+                          </Button>
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -608,7 +845,7 @@ export function RestaurantDetail() {
                 disabled={profileSaving}
                 fullWidth
               >
-                {RESTAURANT_CATEGORIES.map((category) => (
+                {BAG_CATEGORIES.map((category) => (
                   <MenuItem key={category} value={category}>
                     {categoryLabel(category)}
                   </MenuItem>
@@ -741,6 +978,184 @@ export function RestaurantDetail() {
           </Button>
         </DialogActions>
       </Dialog>
+
+      <Dialog open={showBagDialog} onClose={closeBagDialog} fullWidth maxWidth="md">
+        <DialogTitle>{bagDialogMode === 'create' ? 'Add bag' : 'Edit bag'}</DialogTitle>
+
+        <DialogContent>
+          {bagError ? (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {bagError}
+            </Alert>
+          ) : null}
+
+          {bagLocked ? (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              This bag has already been ordered. Quantity, price, and pickup time can
+              no longer be changed, but you may still edit the description.
+            </Alert>
+          ) : null}
+
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: {
+                xs: '1fr',
+                md: '1fr 1fr',
+              },
+              gap: 2,
+              pt: 1,
+            }}
+          >
+            <TextField
+              label="Size"
+              select
+              value={bagForm.size}
+              onChange={(event) =>
+                updateBagField('size', event.target.value as BagSize)
+              }
+              disabled={bagSaving || bagDialogMode === 'edit'}
+              fullWidth
+            >
+              {BAG_SIZES.map((size) => (
+                <MenuItem key={size} value={size}>
+                  {size}
+                </MenuItem>
+              ))}
+            </TextField>
+
+            <TextField
+              label="Category"
+              select
+              value={bagForm.category}
+              onChange={(event) =>
+                updateBagField('category', event.target.value as BagCategory)
+              }
+              disabled={bagSaving || bagDialogMode === 'edit'}
+              fullWidth
+            >
+              {BAG_CATEGORIES.map((category) => (
+                <MenuItem key={category} value={category}>
+                  {categoryLabel(category)}
+                </MenuItem>
+              ))}
+            </TextField>
+
+            <TextField
+              label="Description"
+              value={bagForm.description}
+              onChange={(event) => updateBagField('description', event.target.value)}
+              disabled={bagSaving}
+              multiline
+              minRows={2}
+              fullWidth
+              sx={{ gridColumn: { md: '1 / -1' } }}
+            />
+
+            <TextField
+              label="Estimated value ($)"
+              type="number"
+              value={bagForm.estimatedValueMin}
+              onChange={(event) =>
+                updateBagField('estimatedValueMin', event.target.value)
+              }
+              disabled={bagSaving || bagDialogMode === 'edit' || bagLocked}
+              required
+              fullWidth
+            />
+
+            <TextField
+              label="Selling price ($)"
+              type="number"
+              value={bagForm.sellingPrice}
+              onChange={(event) => updateBagField('sellingPrice', event.target.value)}
+              disabled={bagSaving || bagLocked}
+              required
+              fullWidth
+            />
+
+            <TextField
+              label="Pickup start"
+              type="datetime-local"
+              value={bagForm.pickupStart}
+              onChange={(event) => updateBagField('pickupStart', event.target.value)}
+              disabled={bagSaving || bagLocked}
+              required
+              fullWidth
+              slotProps={{ inputLabel: { shrink: true } }}
+            />
+
+            <TextField
+              label="Pickup duration (minutes)"
+              type="number"
+              value={bagForm.pickupDurationMinutes}
+              onChange={(event) =>
+                updateBagField('pickupDurationMinutes', event.target.value)
+              }
+              disabled={bagSaving || bagLocked}
+              required
+              fullWidth
+            />
+
+            <TextField
+              label="Quantity"
+              type="number"
+              value={bagForm.quantity}
+              onChange={(event) => updateBagField('quantity', event.target.value)}
+              disabled={bagSaving || bagLocked}
+              required
+              fullWidth
+            />
+          </Box>
+        </DialogContent>
+
+        <DialogActions>
+          <Button onClick={closeBagDialog} disabled={bagSaving}>
+            Cancel
+          </Button>
+
+          <Button
+            variant="contained"
+            onClick={saveBag}
+            disabled={bagSaving || !isBagFormValid}
+          >
+            {bagSaving ? 'Saving...' : 'Save bag'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={showDeactivateDialog} onClose={closeDeactivateDialog}>
+        <DialogTitle>Deactivate bag</DialogTitle>
+
+        <DialogContent>
+          {deactivateError ? (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {deactivateError}
+            </Alert>
+          ) : null}
+
+          <Typography>
+            This bag will no longer be visible to customers. This action cannot be
+            undone from here. Continue?
+          </Typography>
+        </DialogContent>
+
+        <DialogActions>
+          <Button onClick={closeDeactivateDialog} disabled={deactivating}>
+            Cancel
+          </Button>
+
+          <Button
+            variant="contained"
+            color="error"
+            onClick={confirmDeactivateBag}
+            disabled={deactivating}
+          >
+            {deactivating ? 'Deactivating...' : 'Deactivate'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
       <ScheduleEditorDialog
         open={showScheduleDialog}
         schedules={restaurant.schedules}

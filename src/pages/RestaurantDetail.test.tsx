@@ -5,18 +5,21 @@ import { vi } from 'vitest';
 import { RestaurantDetail } from './RestaurantDetail';
 import { adminApi, restaurantApi } from '../lib/api';
 
-vi.mock('../lib/api', () => ({
-  adminApi: {
-    getRestaurant: vi.fn(),
-    updateRestaurant: vi.fn(),
-    updateRestaurantStatus: vi.fn(),
-  },
-  restaurantApi: {
-    updateSchedule: vi.fn(),
-  },
-  formatCurrency: (value: number | null | undefined) =>
-    value == null || Number.isNaN(value) ? '—' : `$${Number(value).toFixed(2)}`,
-}));
+vi.mock('../lib/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../lib/api')>();
+
+  return {
+    ...actual,
+    adminApi: {
+      getRestaurant: vi.fn(),
+      updateRestaurant: vi.fn(),
+      updateRestaurantStatus: vi.fn(),
+    },
+    restaurantApi: {
+      updateSchedule: vi.fn(),
+    },
+  };
+});
 
 function renderDetail() {
   return render(
@@ -354,7 +357,7 @@ describe('RestaurantDetail', () => {
     ).toBeInTheDocument();
   });
 
-    it('opens a schedule editor containing all seven days', async () => {
+  it('opens a schedule editor containing all seven days', async () => {
     const user = userEvent.setup();
 
     (adminApi.getRestaurant as any).mockResolvedValueOnce({
@@ -576,5 +579,4 @@ describe('RestaurantDetail', () => {
       screen.getByRole('heading', { name: 'Edit weekly schedule' })
     ).toBeInTheDocument();
   });
-
 });
