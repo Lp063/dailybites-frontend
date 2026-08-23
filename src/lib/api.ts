@@ -13,6 +13,7 @@ export function getRefreshToken(): string | null {
 
 export function setTokens(accessToken: string, refreshToken?: string) {
   sessionStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+
   if (refreshToken) {
     sessionStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
   }
@@ -25,7 +26,11 @@ export function clearTokens() {
 
 api.interceptors.request.use((config) => {
   const token = sessionStorage.getItem(ACCESS_TOKEN_KEY);
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+
   return config;
 });
 
@@ -37,13 +42,15 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
     const message = error?.response?.data?.message;
-    const isAccessTokenExpired = error?.response?.status === 401 && message === 'Access token expired';
+    const isAccessTokenExpired =
+      error?.response?.status === 401 && message === 'Access token expired';
 
     if (!isAccessTokenExpired || originalRequest._retried) {
       return Promise.reject(error);
     }
 
     const refreshToken = getRefreshToken();
+
     if (!refreshToken) {
       clearTokens();
       window.location.assign('/login');
@@ -53,7 +60,6 @@ api.interceptors.response.use(
     originalRequest._retried = true;
 
     if (isRefreshing) {
-      // A refresh is already in flight — queue this request until it resolves.
       return new Promise((resolve, reject) => {
         pendingQueue.push(() => {
           api(originalRequest).then(resolve).catch(reject);
@@ -62,12 +68,20 @@ api.interceptors.response.use(
     }
 
     isRefreshing = true;
+
     try {
-      const res = await axios.post(`${api.defaults.baseURL}/auth/refresh`, { refreshToken });
-      const payload = res.data?.data;
-      if (!payload?.accessToken) throw new Error('Refresh response missing accessToken');
+      const response = await axios.post(`${api.defaults.baseURL}/auth/refresh`, {
+        refreshToken,
+      });
+
+      const payload = response.data?.data;
+
+      if (!payload?.accessToken) {
+        throw new Error('Refresh response missing accessToken');
+      }
 
       setTokens(payload.accessToken, payload.refreshToken);
+
       pendingQueue.forEach((run) => run());
       pendingQueue = [];
 
@@ -76,6 +90,7 @@ api.interceptors.response.use(
       clearTokens();
       pendingQueue = [];
       window.location.assign('/login');
+
       return Promise.reject(refreshError);
     } finally {
       isRefreshing = false;
@@ -117,6 +132,21 @@ export type Paginated<T> = {
   };
 };
 
+export type UpdateRestaurantPayload = {
+  name?: string;
+  description?: string;
+  category?: string;
+  contactNumber?: string;
+  email?: string;
+  addressStreet?: string;
+  addressCity?: string;
+  addressPostcode?: string;
+  businessLegalName?: string;
+  nzbn?: string;
+  gstNumber?: string;
+  isSoleProprietor?: boolean;
+};
+
 export const authApi = {
   async login(payload: { email: string; password: string }) {
     const { data } = await api.post('/auth/login', payload);
@@ -126,30 +156,52 @@ export const authApi = {
 
 export const adminApi = {
   async stats() {
-    const { data } = await api.get<{ success: boolean; data: AdminStats }>('/admin/stats');
+    const { data } = await api.get<{ success: boolean; data: AdminStats }>(
+      '/admin/stats'
+    );
+
     return data;
   },
 
-  async listRestaurants(params?: { status?: string; page?: number; search?: string }) {
-    const { data } = await api.get<{ success: boolean; data: Paginated<RestaurantListItem> }>(
-      '/admin/restaurants',
-      { params }
-    );
+  async listRestaurants(params?: {
+    status?: string;
+    page?: number;
+    search?: string;
+  }) {
+    const { data } = await api.get<{
+      success: boolean;
+      data: Paginated<RestaurantListItem>;
+    }>('/admin/restaurants', { params });
+
     return data;
   },
 
   async getRestaurant(id: string) {
-    const { data } = await api.get('/admin/restaurants/' + id);
+    const { data } = await api.get(`/admin/restaurants/${id}`);
+    return data;
+  },
+
+  async updateRestaurant(id: string, payload: UpdateRestaurantPayload) {
+    const { data } = await api.put(`/restaurants/${id}`, payload);
     return data;
   },
 
   async updateRestaurantStatus(id: string, status: string) {
-    const { data } = await api.patch('/admin/restaurants/' + id + '/status', { status });
+    const { data } = await api.patch(`/admin/restaurants/${id}/status`, {
+      status,
+    });
+
     return data;
   },
 };
 
 export function formatCurrency(value: number | undefined | null) {
-  if (value == null || Number.isNaN(value)) return '—';
-  return new Intl.NumberFormat('en-NZ', { style: 'currency', currency: 'NZD' }).format(value);
+  if (value == null || Number.isNaN(value)) {
+    return '—';
+  }
+
+  return new Intl.NumberFormat('en-NZ', {
+    style: 'currency',
+    currency: 'NZD',
+  }).format(value);
 }

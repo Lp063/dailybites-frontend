@@ -6,7 +6,9 @@ import { Restaurants } from './Restaurants';
 import { adminApi } from '../lib/api';
 
 vi.mock('../lib/api', () => ({
-  adminApi: { listRestaurants: vi.fn() },
+  adminApi: {
+    listRestaurants: vi.fn(),
+  },
 }));
 
 function renderRestaurants() {
@@ -17,16 +19,26 @@ function renderRestaurants() {
   );
 }
 
-const makeResponse = (items: any[], totalPages = 1) => ({
-  data: { items, pagination: { page: 1, limit: 20, total: items.length, totalPages } },
-});
+function makeResponse(items: any[], totalPages = 1) {
+  return {
+    data: {
+      items,
+      pagination: {
+        page: 1,
+        limit: 20,
+        total: items.length,
+        totalPages,
+      },
+    },
+  };
+}
 
 const sampleItems = [
   {
     id: 'r1',
     name: 'Green Bowl',
     status: 'APPROVED',
-    category: 'CAFE',
+    category: 'MEALS',
     addressCity: 'Wellington',
     email: null,
     ownerEmail: 'owner@greenbowl.com',
@@ -42,7 +54,10 @@ describe('Restaurants', () => {
   });
 
   it('renders restaurant rows returned from the API', async () => {
-    (adminApi.listRestaurants as any).mockResolvedValueOnce(makeResponse(sampleItems));
+    (adminApi.listRestaurants as any).mockResolvedValueOnce(
+      makeResponse(sampleItems)
+    );
+
     renderRestaurants();
 
     expect(await screen.findByText('Green Bowl')).toBeInTheDocument();
@@ -52,55 +67,100 @@ describe('Restaurants', () => {
 
   it('shows an empty state when no restaurants match', async () => {
     (adminApi.listRestaurants as any).mockResolvedValueOnce(makeResponse([]));
+
     renderRestaurants();
 
     expect(await screen.findByText('No restaurants found')).toBeInTheDocument();
   });
 
   it('shows an error message when the load fails', async () => {
-    (adminApi.listRestaurants as any).mockRejectedValueOnce(new Error('network error'));
+    (adminApi.listRestaurants as any).mockRejectedValueOnce(
+      new Error('network error')
+    );
+
     renderRestaurants();
 
-    expect(await screen.findByText('Unable to load restaurants')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Unable to load restaurants')
+    ).toBeInTheDocument();
   });
 
   it('searches by typing and submitting', async () => {
-    (adminApi.listRestaurants as any).mockResolvedValueOnce(makeResponse(sampleItems));
+    const user = userEvent.setup();
+
+    (adminApi.listRestaurants as any).mockResolvedValueOnce(
+      makeResponse(sampleItems)
+    );
+
     renderRestaurants();
+
     await screen.findByText('Green Bowl');
 
     (adminApi.listRestaurants as any).mockResolvedValueOnce(makeResponse([]));
-    await userEvent.type(screen.getByPlaceholderText('Search name, city, or email'), 'sushi');
-    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+    await user.type(
+      screen.getByPlaceholderText('Search name, city, or email'),
+      'sushi'
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Search' }));
 
     await screen.findByText('No restaurants found');
+
     expect(adminApi.listRestaurants).toHaveBeenLastCalledWith(
-      expect.objectContaining({ search: 'sushi', page: 1 })
+      expect.objectContaining({
+        search: 'sushi',
+        page: 1,
+      })
     );
   });
 
   it('filters by status when a chip is clicked', async () => {
-    (adminApi.listRestaurants as any).mockResolvedValueOnce(makeResponse(sampleItems));
+    const user = userEvent.setup();
+
+    (adminApi.listRestaurants as any).mockResolvedValueOnce(
+      makeResponse(sampleItems)
+    );
+
     renderRestaurants();
+
     await screen.findByText('Green Bowl');
 
     (adminApi.listRestaurants as any).mockResolvedValueOnce(makeResponse([]));
-    await userEvent.click(screen.getByText('PENDING'));
+
+    await user.click(screen.getByText('PENDING'));
 
     await screen.findByText('No restaurants found');
+
     expect(adminApi.listRestaurants).toHaveBeenLastCalledWith(
-      expect.objectContaining({ status: 'PENDING', page: 1 })
+      expect.objectContaining({
+        status: 'PENDING',
+        page: 1,
+      })
     );
   });
 
   it('paginates when a page number is clicked', async () => {
-    (adminApi.listRestaurants as any).mockResolvedValueOnce(makeResponse(sampleItems, 3));
+    const user = userEvent.setup();
+
+    (adminApi.listRestaurants as any).mockResolvedValueOnce(
+      makeResponse(sampleItems, 3)
+    );
+
     renderRestaurants();
+
     await screen.findByText('Green Bowl');
 
-    (adminApi.listRestaurants as any).mockResolvedValueOnce(makeResponse(sampleItems, 3));
-    await userEvent.click(screen.getByRole('button', { name: 'Go to page 2' }));
+    (adminApi.listRestaurants as any).mockResolvedValueOnce(
+      makeResponse(sampleItems, 3)
+    );
 
-    expect(adminApi.listRestaurants).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }));
+    await user.click(screen.getByRole('button', { name: 'Go to page 2' }));
+
+    expect(adminApi.listRestaurants).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        page: 2,
+      })
+    );
   });
 });
