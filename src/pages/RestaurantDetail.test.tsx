@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { vi } from 'vitest';
@@ -6,7 +6,11 @@ import { RestaurantDetail } from './RestaurantDetail';
 import { adminApi } from '../lib/api';
 
 vi.mock('../lib/api', () => ({
-  adminApi: { getRestaurant: vi.fn(), updateRestaurantStatus: vi.fn() },
+  adminApi: {
+    getRestaurant: vi.fn(),
+    updateRestaurant: vi.fn(),
+    updateRestaurantStatus: vi.fn(),
+  },
   formatCurrency: (value: number | null | undefined) =>
     value == null || Number.isNaN(value) ? '—' : `$${Number(value).toFixed(2)}`,
 }));
@@ -26,21 +30,33 @@ const baseRestaurant = {
   name: 'Green Bowl',
   description: 'Healthy bowls',
   status: 'PENDING',
-  category: 'CAFE',
+  category: 'MEALS',
   addressStreet: '1 Main St',
   addressCity: 'Wellington',
   addressPostcode: '6011',
-  contactNumber: '021123456',
+  contactNumber: '+64211234567',
+  email: 'hello@greenbowl.example',
   businessLegalName: 'Green Bowl Ltd',
   nzbn: '123456789',
   gstNumber: 'GST-1',
-  users: { email: 'owner@greenbowl.com', createdAt: '2026-01-01' },
-  schedules: [{ dayOfWeek: 1, enabled: true, startTime: '09:00', endTime: '17:00' }],
+  isSoleProprietor: false,
+  users: {
+    email: 'owner@greenbowl.com',
+    createdAt: '2026-01-01',
+  },
+  schedules: [
+    {
+      dayOfWeek: 1,
+      enabled: true,
+      startTime: '09:00',
+      endTime: '17:00',
+    },
+  ],
   bags: [
     {
       id: 'b1',
       size: 'MEDIUM',
-      category: 'MEAL',
+      category: 'MEALS',
       displayValue: 'Surprise bag',
       sellingPrice: '9.99',
       quantity: 5,
@@ -48,7 +64,9 @@ const baseRestaurant = {
       isActive: true,
     },
   ],
-  count: { orders: 42 },
+  count: {
+    orders: 42,
+  },
 };
 
 describe('RestaurantDetail', () => {
@@ -62,6 +80,7 @@ describe('RestaurantDetail', () => {
 
     expect(await screen.findByRole('heading', { name: 'Green Bowl' })).toBeInTheDocument();
     expect(screen.getByText('owner@greenbowl.com')).toBeInTheDocument();
+    expect(screen.getByText('hello@greenbowl.example')).toBeInTheDocument();
     expect(screen.getByText('Mon')).toBeInTheDocument();
     expect(screen.getByText('09:00 - 17:00')).toBeInTheDocument();
     expect(screen.getByText('Surprise bag')).toBeInTheDocument();
@@ -76,65 +95,259 @@ describe('RestaurantDetail', () => {
   });
 
   it('approves a restaurant after confirming in the dialog', async () => {
-    (adminApi.getRestaurant as any).mockResolvedValueOnce({ data: baseRestaurant });
+    const user = userEvent.setup();
+
+    (adminApi.getRestaurant as any)
+      .mockResolvedValueOnce({ data: baseRestaurant })
+      .mockResolvedValueOnce({
+        data: {
+          ...baseRestaurant,
+          status: 'APPROVED',
+        },
+      });
+
     (adminApi.updateRestaurantStatus as any).mockResolvedValueOnce({});
-    (adminApi.getRestaurant as any).mockResolvedValueOnce({
-      data: { ...baseRestaurant, status: 'APPROVED' },
-    });
 
     renderDetail();
-    await screen.findByRole('heading', { name: 'Green Bowl' });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await screen.findByRole('heading', { name: 'Green Bowl' });
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+
     expect(await screen.findByRole('heading', { name: 'Approve restaurant' })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm' }));
 
     expect(adminApi.updateRestaurantStatus).toHaveBeenCalledWith('r1', 'APPROVED');
-    await screen.findByRole('button', { name: 'Suspend' });
+    expect(await screen.findByRole('button', { name: 'Suspend' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
   });
 
   it('suspends a restaurant after confirming in the dialog', async () => {
-    (adminApi.getRestaurant as any).mockResolvedValueOnce({
-      data: { ...baseRestaurant, status: 'APPROVED' },
-    });
+    const user = userEvent.setup();
+
+    (adminApi.getRestaurant as any)
+      .mockResolvedValueOnce({
+        data: {
+          ...baseRestaurant,
+          status: 'APPROVED',
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          ...baseRestaurant,
+          status: 'SUSPENDED',
+        },
+      });
+
     (adminApi.updateRestaurantStatus as any).mockResolvedValueOnce({});
-    (adminApi.getRestaurant as any).mockResolvedValueOnce({
-      data: { ...baseRestaurant, status: 'SUSPENDED' },
-    });
 
     renderDetail();
-    await screen.findByRole('heading', { name: 'Green Bowl' });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Suspend' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    await screen.findByRole('heading', { name: 'Green Bowl' });
+    await user.click(screen.getByRole('button', { name: 'Suspend' }));
+
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm' }));
 
     expect(adminApi.updateRestaurantStatus).toHaveBeenCalledWith('r1', 'SUSPENDED');
   });
 
-  it('closes the dialog without updating when cancel is clicked', async () => {
-    (adminApi.getRestaurant as any).mockResolvedValueOnce({ data: baseRestaurant });
-    renderDetail();
-    await screen.findByRole('heading', { name: 'Green Bowl' });
+  it('closes the status dialog without updating when Cancel is clicked', async () => {
+    const user = userEvent.setup();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
-    await screen.findByRole('heading', { name: 'Approve restaurant' });
-    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    (adminApi.getRestaurant as any).mockResolvedValueOnce({ data: baseRestaurant });
+
+    renderDetail();
+
+    await screen.findByRole('heading', { name: 'Green Bowl' });
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+
+    expect(await screen.findByRole('heading', { name: 'Approve restaurant' })).toBeInTheDocument();
+
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('heading', { name: 'Approve restaurant' })
+      ).not.toBeInTheDocument();
+    });
 
     expect(adminApi.updateRestaurantStatus).not.toHaveBeenCalled();
   });
 
   it('shows an action error when the status update fails', async () => {
+    const user = userEvent.setup();
+
     (adminApi.getRestaurant as any).mockResolvedValueOnce({ data: baseRestaurant });
     (adminApi.updateRestaurantStatus as any).mockRejectedValueOnce(new Error('failed'));
 
     renderDetail();
-    await screen.findByRole('heading', { name: 'Green Bowl' });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    await screen.findByRole('heading', { name: 'Green Bowl' });
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Confirm' }));
 
     expect(await screen.findByText('Failed to update status')).toBeInTheDocument();
+  });
+
+  it('opens a prefilled edit profile dialog', async () => {
+    const user = userEvent.setup();
+
+    (adminApi.getRestaurant as any).mockResolvedValueOnce({ data: baseRestaurant });
+
+    renderDetail();
+
+    await screen.findByRole('heading', { name: 'Green Bowl' });
+    await user.click(screen.getByRole('button', { name: 'Edit profile' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Edit restaurant profile' })
+    ).toBeInTheDocument();
+
+    const dialog = screen.getByRole('dialog');
+
+    expect(
+      within(dialog).getByRole('textbox', { name: /restaurant name/i })
+    ).toHaveValue('Green Bowl');
+
+    expect(within(dialog).getByLabelText('Description')).toHaveValue('Healthy bowls');
+    expect(within(dialog).getByLabelText('Contact number')).toHaveValue('+64211234567');
+    expect(within(dialog).getByLabelText('Restaurant email')).toHaveValue(
+      'hello@greenbowl.example'
+    );
+    expect(within(dialog).getByLabelText('Street address')).toHaveValue('1 Main St');
+    expect(within(dialog).getByLabelText('City')).toHaveValue('Wellington');
+    expect(within(dialog).getByLabelText('Postcode')).toHaveValue('6011');
+    expect(within(dialog).getByLabelText('Business legal name')).toHaveValue(
+      'Green Bowl Ltd'
+    );
+    expect(within(dialog).getByLabelText('NZBN')).toHaveValue('123456789');
+    expect(within(dialog).getByLabelText('GST number')).toHaveValue('GST-1');
+    expect(
+      within(dialog).getByLabelText(
+        'This business is operated by a sole proprietor'
+      )
+    ).not.toBeChecked();
+  });
+
+  it('updates a restaurant profile and reloads the detail page', async () => {
+    const user = userEvent.setup();
+
+    (adminApi.getRestaurant as any)
+      .mockResolvedValueOnce({ data: baseRestaurant })
+      .mockResolvedValueOnce({
+        data: {
+          ...baseRestaurant,
+          name: 'Green Bowl Kitchen',
+          addressCity: 'Auckland',
+        },
+      });
+
+    (adminApi.updateRestaurant as any).mockResolvedValueOnce({
+      success: true,
+    });
+
+    renderDetail();
+
+    await screen.findByRole('heading', { name: 'Green Bowl' });
+    await user.click(screen.getByRole('button', { name: 'Edit profile' }));
+
+    const dialog = screen.getByRole('dialog');
+    const nameField = within(dialog).getByRole('textbox', {
+      name: /restaurant name/i,
+    });
+    const cityField = within(dialog).getByRole('textbox', {
+      name: 'City',
+    });
+
+    await user.clear(nameField);
+    await user.type(nameField, 'Green Bowl Kitchen');
+
+    await user.clear(cityField);
+    await user.type(cityField, 'Auckland');
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save changes' })
+    );
+
+    expect(adminApi.updateRestaurant).toHaveBeenCalledWith('r1', {
+      name: 'Green Bowl Kitchen',
+      description: 'Healthy bowls',
+      category: 'MEALS',
+      contactNumber: '+64211234567',
+      email: 'hello@greenbowl.example',
+      addressStreet: '1 Main St',
+      addressCity: 'Auckland',
+      addressPostcode: '6011',
+      businessLegalName: 'Green Bowl Ltd',
+      nzbn: '123456789',
+      gstNumber: 'GST-1',
+      isSoleProprietor: false,
+    });
+
+    expect(
+      await screen.findByText('Restaurant profile updated successfully')
+    ).toBeInTheDocument();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Green Bowl Kitchen' })
+    ).toBeInTheDocument();
+  });
+
+  it('closes the profile edit dialog without saving when Cancel is clicked', async () => {
+    const user = userEvent.setup();
+
+    (adminApi.getRestaurant as any).mockResolvedValueOnce({ data: baseRestaurant });
+
+    renderDetail();
+
+    await screen.findByRole('heading', { name: 'Green Bowl' });
+    await user.click(screen.getByRole('button', { name: 'Edit profile' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Edit restaurant profile' })
+    ).toBeInTheDocument();
+
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('heading', {
+          name: 'Edit restaurant profile',
+        })
+      ).not.toBeInTheDocument();
+    });
+
+    expect(adminApi.updateRestaurant).not.toHaveBeenCalled();
+  });
+
+  it('shows an error when saving the restaurant profile fails', async () => {
+    const user = userEvent.setup();
+
+    (adminApi.getRestaurant as any).mockResolvedValueOnce({ data: baseRestaurant });
+    (adminApi.updateRestaurant as any).mockRejectedValueOnce(new Error('update failed'));
+
+    renderDetail();
+
+    await screen.findByRole('heading', { name: 'Green Bowl' });
+    await user.click(screen.getByRole('button', { name: 'Edit profile' }));
+
+    const dialog = screen.getByRole('dialog');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save changes' })
+    );
+
+    expect(
+      await screen.findByText('Failed to update restaurant profile')
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('heading', { name: 'Edit restaurant profile' })
+    ).toBeInTheDocument();
   });
 });

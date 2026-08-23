@@ -15,7 +15,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     else sessionStorage.removeItem('admin_token');
     setTokenState(t);
   };
-  const logout = () => setToken(null);
+  const logout = () => {
+    sessionStorage.removeItem('admin_token');
+    sessionStorage.removeItem('admin_refresh_token');
+    setTokenState(null);
+  };
   const value = useMemo(() => ({ token, setToken, logout }), [token]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
