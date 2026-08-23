@@ -3,13 +3,16 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { vi } from 'vitest';
 import { RestaurantDetail } from './RestaurantDetail';
-import { adminApi } from '../lib/api';
+import { adminApi, restaurantApi } from '../lib/api';
 
 vi.mock('../lib/api', () => ({
   adminApi: {
     getRestaurant: vi.fn(),
     updateRestaurant: vi.fn(),
     updateRestaurantStatus: vi.fn(),
+  },
+  restaurantApi: {
+    updateSchedule: vi.fn(),
   },
   formatCurrency: (value: number | null | undefined) =>
     value == null || Number.isNaN(value) ? '—' : `$${Number(value).toFixed(2)}`,
@@ -350,4 +353,228 @@ describe('RestaurantDetail', () => {
       screen.getByRole('heading', { name: 'Edit restaurant profile' })
     ).toBeInTheDocument();
   });
+
+    it('opens a schedule editor containing all seven days', async () => {
+    const user = userEvent.setup();
+
+    (adminApi.getRestaurant as any).mockResolvedValueOnce({
+      data: baseRestaurant,
+    });
+
+    renderDetail();
+
+    await screen.findByRole('heading', { name: 'Green Bowl' });
+    await user.click(screen.getByRole('button', { name: 'Edit schedule' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Edit weekly schedule' })
+    ).toBeInTheDocument();
+
+    const dialog = screen.getByRole('dialog');
+
+    expect(within(dialog).getByText('Sunday')).toBeInTheDocument();
+    expect(within(dialog).getByText('Monday')).toBeInTheDocument();
+    expect(within(dialog).getByText('Tuesday')).toBeInTheDocument();
+    expect(within(dialog).getByText('Wednesday')).toBeInTheDocument();
+    expect(within(dialog).getByText('Thursday')).toBeInTheDocument();
+    expect(within(dialog).getByText('Friday')).toBeInTheDocument();
+    expect(within(dialog).getByText('Saturday')).toBeInTheDocument();
+  });
+
+  it('prefills existing schedule values and disables closed day times', async () => {
+    const user = userEvent.setup();
+
+    (adminApi.getRestaurant as any).mockResolvedValueOnce({
+      data: {
+        ...baseRestaurant,
+        schedules: [
+          {
+            dayOfWeek: 1,
+            enabled: true,
+            startTime: '08:00',
+            endTime: '16:00',
+          },
+        ],
+      },
+    });
+
+    renderDetail();
+
+    await screen.findByRole('heading', { name: 'Green Bowl' });
+    await user.click(screen.getByRole('button', { name: 'Edit schedule' }));
+
+    const dialog = screen.getByRole('dialog');
+
+    expect(within(dialog).getByLabelText('Monday')).toBeChecked();
+
+    expect(
+      within(dialog).getAllByLabelText('Start time')[1]
+    ).toHaveValue('08:00');
+
+    expect(
+      within(dialog).getAllByLabelText('End time')[1]
+    ).toHaveValue('16:00');
+
+    expect(within(dialog).getByLabelText('Sunday')).not.toBeChecked();
+
+    expect(
+      within(dialog).getAllByLabelText('Start time')[0]
+    ).toBeDisabled();
+
+    expect(
+      within(dialog).getAllByLabelText('End time')[0]
+    ).toBeDisabled();
+  });
+
+  it('allows an admin to close a scheduled day', async () => {
+    const user = userEvent.setup();
+
+    (adminApi.getRestaurant as any).mockResolvedValueOnce({
+      data: baseRestaurant,
+    });
+
+    renderDetail();
+
+    await screen.findByRole('heading', { name: 'Green Bowl' });
+    await user.click(screen.getByRole('button', { name: 'Edit schedule' }));
+
+    const dialog = screen.getByRole('dialog');
+    const mondayCheckbox = within(dialog).getByLabelText('Monday');
+
+    expect(mondayCheckbox).toBeChecked();
+
+    await user.click(mondayCheckbox);
+
+    expect(mondayCheckbox).not.toBeChecked();
+
+    expect(
+      within(dialog).getAllByLabelText('Start time')[1]
+    ).toBeDisabled();
+
+    expect(
+      within(dialog).getAllByLabelText('End time')[1]
+    ).toBeDisabled();
+  });
+
+  it('saves a normalized seven-day schedule and reloads the restaurant', async () => {
+    const user = userEvent.setup();
+
+    const updatedSchedules = Array.from({ length: 7 }, (_, dayOfWeek) => ({
+      dayOfWeek,
+      enabled: dayOfWeek === 1,
+      startTime: dayOfWeek === 1 ? '08:00' : '09:00',
+      endTime: dayOfWeek === 1 ? '16:00' : '17:00',
+    }));
+
+    (adminApi.getRestaurant as any)
+      .mockResolvedValueOnce({
+        data: baseRestaurant,
+      })
+      .mockResolvedValueOnce({
+        data: {
+          ...baseRestaurant,
+          schedules: updatedSchedules,
+        },
+      });
+
+    (restaurantApi.updateSchedule as any).mockResolvedValueOnce({
+      success: true,
+    });
+
+    renderDetail();
+
+    await screen.findByRole('heading', { name: 'Green Bowl' });
+    await user.click(screen.getByRole('button', { name: 'Edit schedule' }));
+
+    const dialog = screen.getByRole('dialog');
+
+    await user.click(within(dialog).getByLabelText('Monday'));
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save schedule' })
+    );
+
+    expect(restaurantApi.updateSchedule).toHaveBeenCalledWith('r1', {
+      schedules: [
+        {
+          dayofweek: 0,
+          enabled: false,
+          startTime: '09:00',
+          endTime: '17:00',
+        },
+        {
+          dayofweek: 1,
+          enabled: false,
+          startTime: '09:00',
+          endTime: '17:00',
+        },
+        {
+          dayofweek: 2,
+          enabled: false,
+          startTime: '09:00',
+          endTime: '17:00',
+        },
+        {
+          dayofweek: 3,
+          enabled: false,
+          startTime: '09:00',
+          endTime: '17:00',
+        },
+        {
+          dayofweek: 4,
+          enabled: false,
+          startTime: '09:00',
+          endTime: '17:00',
+        },
+        {
+          dayofweek: 5,
+          enabled: false,
+          startTime: '09:00',
+          endTime: '17:00',
+        },
+        {
+          dayofweek: 6,
+          enabled: false,
+          startTime: '09:00',
+          endTime: '17:00',
+        },
+      ],
+    });
+
+    expect(
+      await screen.findByText('Restaurant schedule updated successfully')
+    ).toBeInTheDocument();
+  });
+
+  it('shows an error when saving the restaurant schedule fails', async () => {
+    const user = userEvent.setup();
+
+    (adminApi.getRestaurant as any).mockResolvedValueOnce({
+      data: baseRestaurant,
+    });
+
+    (restaurantApi.updateSchedule as any).mockRejectedValueOnce(
+      new Error('schedule update failed')
+    );
+
+    renderDetail();
+
+    await screen.findByRole('heading', { name: 'Green Bowl' });
+    await user.click(screen.getByRole('button', { name: 'Edit schedule' }));
+
+    const dialog = screen.getByRole('dialog');
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save schedule' })
+    );
+
+    expect(
+      await screen.findByText('Failed to update restaurant schedule')
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('heading', { name: 'Edit weekly schedule' })
+    ).toBeInTheDocument();
+  });
+
 });
