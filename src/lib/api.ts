@@ -195,6 +195,22 @@ export const adminApi = {
   },
 };
 
+export type UpdateSchedulePayload = {
+  schedules: Array<{
+    dayofweek: number;
+    enabled: boolean;
+    startTime: string;
+    endTime: string;
+  }>;
+};
+
+export const restaurantApi = {
+  async updateSchedule(id: string, payload: UpdateSchedulePayload) {
+    const { data } = await api.put(`/restaurants/${id}/schedule`, payload);
+    return data;
+  },
+};
+
 export function formatCurrency(value: number | undefined | null) {
   if (value == null || Number.isNaN(value)) {
     return '—';

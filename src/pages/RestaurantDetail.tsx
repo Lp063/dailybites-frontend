@@ -26,8 +26,12 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { adminApi, formatCurrency, type UpdateRestaurantPayload } from '../lib/api';
+import { adminApi, formatCurrency, restaurantApi, type UpdateRestaurantPayload } from '../lib/api';
 import { StatusBadge } from '../components/StatusBadge';
+import {
+  ScheduleEditorDialog,
+  type ScheduleEntry,
+} from '../components/ScheduleEditorDialog';
 
 type RestaurantDetailData = {
   id: string;
@@ -136,6 +140,9 @@ export function RestaurantDetail() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [profileSuccess, setProfileSuccess] = useState('');
+  const [showScheduleDialog, setShowScheduleDialog] = useState(false);
+  const [scheduleSaving, setScheduleSaving] = useState(false);
+  const [scheduleSuccess, setScheduleSuccess] = useState('');
 
   const load = useCallback(async () => {
     if (!id) {
@@ -252,6 +259,25 @@ export function RestaurantDetail() {
     }
   }
 
+  async function saveSchedule(schedules: ScheduleEntry[]) {
+    if (!id) {
+      return;
+    }
+
+    setScheduleSaving(true);
+    setScheduleSuccess('');
+
+    try {
+      await restaurantApi.updateSchedule(id, { schedules });
+      await load();
+
+      setShowScheduleDialog(false);
+      setScheduleSuccess('Restaurant schedule updated successfully');
+    } finally {
+      setScheduleSaving(false);
+    }
+  }
+
   if (loading) {
     return (
       <Box sx={{ p: 4, display: 'flex', justifyContent: 'center' }}>
@@ -342,7 +368,9 @@ export function RestaurantDetail() {
       {actionError ? <Alert severity="error">{actionError}</Alert> : null}
 
       {profileSuccess ? <Alert severity="success">{profileSuccess}</Alert> : null}
-
+      {scheduleSuccess ? (
+        <Alert severity="success">{scheduleSuccess}</Alert>
+      ) : null}
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, md: 6 }}>
           <Card variant="outlined">
@@ -394,7 +422,28 @@ export function RestaurantDetail() {
           <Card variant="outlined">
             <CardContent>
               <Typography variant="h6" sx={{ mb: 1 }}>
-                Weekly schedule
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 1,
+                    mb: 1,
+                  }}
+                >
+                  <Typography variant="h6">Weekly schedule</Typography>
+
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    onClick={() => {
+                      setScheduleSuccess('');
+                      setShowScheduleDialog(true);
+                    }}
+                  >
+                    Edit schedule
+                  </Button>
+                </Box>
               </Typography>
 
               {restaurant.schedules.length === 0 ? (
@@ -692,6 +741,13 @@ export function RestaurantDetail() {
           </Button>
         </DialogActions>
       </Dialog>
+      <ScheduleEditorDialog
+        open={showScheduleDialog}
+        schedules={restaurant.schedules}
+        saving={scheduleSaving}
+        onClose={() => setShowScheduleDialog(false)}
+        onSave={saveSchedule}
+      />
     </Stack>
   );
 }
