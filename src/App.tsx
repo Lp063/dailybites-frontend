@@ -7,6 +7,7 @@ import UsersPage from './pages/admin/Users';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import AppLayout from './layout/AppLayout';
 import RestaurantLayout from './layout/RestaurantLayout';
+import { Profile } from './pages/restaurant/Profile';
 
 function RestaurantPortalLanding() {
   return (
@@ -42,7 +43,7 @@ export function App() {
 
       <Route element={<ProtectedRoute allowedRoles={['RESTAURANT']} />}>
         <Route element={<RestaurantLayout />}>
-          <Route path="/restaurant" element={<RestaurantPortalLanding />} />
+          <Route path="/restaurant" element={<Profile />} />
         </Route>
       </Route>
 
