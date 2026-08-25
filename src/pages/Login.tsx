@@ -15,6 +15,11 @@ import { authApi, setTokens } from '../lib/api';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 
+const ROLE_LANDING: Record<string, string> = {
+  ADMIN: '/',
+  RESTAURANT: '/restaurant',
+};
+
 export function Login() {
   const nav = useNavigate();
   const { setToken } = useAuth();
@@ -34,11 +39,21 @@ export function Login() {
       const token = data?.accessToken || data?.token;
       const refreshToken = data?.refreshToken;
       const role = data?.user?.role || data?.role;
+
       if (!token) throw new Error('Missing access token');
-      if (role !== 'ADMIN') throw new Error('Admin access required');
+
+      if (role === 'CUSTOMER') {
+        throw new Error('Customer login is coming soon. Please use the mobile app once available.');
+      }
+
+      const landing = ROLE_LANDING[role];
+      if (!landing) {
+        throw new Error('This account role is not supported on this platform yet.');
+      }
+
       setTokens(token, refreshToken);
       setToken(token);
-      nav('/', { replace: true });
+      nav(landing, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
     } finally {
@@ -59,7 +74,7 @@ export function Login() {
       }}
     >
       <IconButton onClick={toggle} aria-label="Toggle theme" sx={{ position: 'absolute', top: 16, right: 16 }}>
-        {theme === 'light' ? <LightModeIcon /> : <DarkModeIcon />}
+        {theme === 'dark' ? <LightModeIcon /> : <DarkModeIcon />}
       </IconButton>
 
       <Card sx={{ maxWidth: 400, width: '100%' }} variant="outlined">
@@ -67,10 +82,10 @@ export function Login() {
           <Stack spacing={2}>
             <Box>
               <Typography variant="h5" component="h1" sx={{ fontWeight: 700 }}>
-                Admin Login
+                DailyBites Login
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                DailyBites platform access
+                Admin and restaurant partner access
               </Typography>
             </Box>
 

@@ -93,13 +93,7 @@ export function Dashboard() {
 
   return (
     <Stack spacing={3}>
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
+      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
         <Box>
           <Typography
             variant="caption"
@@ -113,7 +107,7 @@ export function Dashboard() {
             Admin overview
           </Typography>
         </Box>
-      </Box>
+      </Stack>
 
       {error ? <Alert severity="error">{error}</Alert> : null}
 
@@ -129,21 +123,13 @@ export function Dashboard() {
         <Grid size={{ xs: 12, md: 8 }}>
           <Card variant="outlined">
             <CardContent>
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'baseline',
-                  justifyContent: 'space-between',
-                  gap: 1,
-                  mb: 1,
-                }}
-              >
+             <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 1 }}>
                 <Typography variant="h6">Revenue trend</Typography>
 
                 <Typography variant="caption" color="text.secondary">
                   Last 30 days
                 </Typography>
-              </Box>
+              </Stack>
 
               {revenueDataset.length === 0 ? (
                 <Typography variant="body2" color="text.secondary">
@@ -171,21 +157,13 @@ export function Dashboard() {
         <Grid size={{ xs: 12, md: 4 }}>
           <Card variant="outlined">
             <CardContent>
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'baseline',
-                  justifyContent: 'space-between',
-                  gap: 1,
-                  mb: 1,
-                }}
-              >
+              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 1 }}>
                 <Typography variant="h6">Status mix</Typography>
 
                 <Typography variant="caption" color="text.secondary">
                   Orders (30 days)
                 </Typography>
-              </Box>
+              </Stack>
 
               {statusData.length === 0 ? (
                 <Typography variant="body2" color="text.secondary">

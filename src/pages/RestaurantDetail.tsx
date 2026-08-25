@@ -522,15 +522,7 @@ export function RestaurantDetail() {
 
   return (
     <Stack spacing={3}>
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          gap: 2,
-          flexWrap: 'wrap',
-        }}
-      >
+      <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <Box>
           <Breadcrumbs sx={{ mb: 0.5 }}>
             <Link to="/restaurants" style={{ color: 'inherit', textDecoration: 'none' }}>
@@ -543,12 +535,10 @@ export function RestaurantDetail() {
             {restaurant.name}
           </Typography>
         </Box>
-
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+        <Stack direction="row" component="div" spacing={1}>
           <Button variant="outlined" onClick={openEditDialog}>
             Edit profile
           </Button>
-
           {restaurant.status !== 'APPROVED' ? (
             <Button
               variant="contained"
@@ -573,8 +563,8 @@ export function RestaurantDetail() {
               Suspend
             </Button>
           ) : null}
-        </Box>
-      </Box>
+        </Stack>
+      </Stack>
 
       {actionError ? <Alert severity="error">{actionError}</Alert> : null}
 
@@ -588,18 +578,10 @@ export function RestaurantDetail() {
         <Grid size={{ xs: 12, md: 6 }}>
           <Card variant="outlined">
             <CardContent>
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 1,
-                  mb: 1,
-                }}
-              >
+              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
                 <Typography variant="h6">Profile</Typography>
                 <StatusBadge status={restaurant.status} />
-              </Box>
+              </Stack>
 
               <List dense disablePadding>
                 {detailRows.map(([label, value]) => (
@@ -693,27 +675,13 @@ export function RestaurantDetail() {
         <Grid size={{ xs: 12 }}>
           <Card variant="outlined">
             <CardContent>
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'baseline',
-                  justifyContent: 'space-between',
-                  gap: 1,
-                  mb: 1,
-                }}
-              >
-                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1.5 }}>
-                  <Typography variant="h6">Bags</Typography>
+              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 1 }}>
+                <Typography variant="h6">Bags</Typography>
 
-                  <Typography variant="caption" color="text.secondary">
-                    {restaurant.bags.length} configured
-                  </Typography>
-                </Box>
-
-                <Button variant="outlined" size="small" onClick={openCreateBagDialog}>
-                  Add bag
-                </Button>
-              </Box>
+                <Typography variant="caption" color="text.secondary">
+                  {restaurant.bags.length} configured
+                </Typography>
+              </Stack>
 
               {restaurant.bags.length === 0 ? (
                 <Typography variant="body2" color="text.secondary">
@@ -779,20 +747,13 @@ export function RestaurantDetail() {
         </DialogTitle>
 
         <DialogContent>
-          <Box
-            sx={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1,
-              flexWrap: 'wrap',
-            }}
-          >
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <Typography>
               Set <strong>{restaurant.name}</strong> to
             </Typography>
             <StatusBadge status={nextStatus} />
             <Typography>?</Typography>
-          </Box>
+          </Stack>
         </DialogContent>
 
         <DialogActions>
