@@ -676,12 +676,17 @@ export function RestaurantDetail() {
           <Card variant="outlined">
             <CardContent>
               <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 1 }}>
-                <Typography variant="h6">Bags</Typography>
+              <Typography variant="h6">Bags</Typography>
 
+              <Stack direction="row" spacing={2} sx={{ alignItems: 'baseline' }}>
                 <Typography variant="caption" color="text.secondary">
                   {restaurant.bags.length} configured
                 </Typography>
+                <Button variant="outlined" size="small" onClick={openCreateBagDialog}>
+                  Add bag
+                </Button>
               </Stack>
+            </Stack>
 
               {restaurant.bags.length === 0 ? (
                 <Typography variant="body2" color="text.secondary">
