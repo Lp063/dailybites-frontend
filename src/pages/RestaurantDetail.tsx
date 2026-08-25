@@ -130,7 +130,7 @@ export function RestaurantDetail() {
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" alignItems="flex-start" justifyContent="space-between">
+      <Stack direction="row" sx={{ alignItems: 'flex-start', justifyContent: 'space-between' }}>
         <Box>
           <Breadcrumbs sx={{ mb: 0.5 }}>
             <Link to="/restaurants" style={{ color: 'inherit', textDecoration: 'none' }}>
@@ -142,7 +142,7 @@ export function RestaurantDetail() {
             {restaurant.name}
           </Typography>
         </Box>
-        <Stack direction="row" spacing={1}>
+        <Stack direction="row" component="div" spacing={1}>
           {restaurant.status !== 'APPROVED' ? (
             <Button
               variant="contained"
@@ -175,7 +175,7 @@ export function RestaurantDetail() {
         <Grid size={{ xs: 12, md: 6 }}>
           <Card variant="outlined">
             <CardContent>
-              <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
+              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
                 <Typography variant="h6">Profile</Typography>
                 <StatusBadge status={restaurant.status} />
               </Stack>
@@ -226,7 +226,7 @@ export function RestaurantDetail() {
         <Grid size={{ xs: 12 }}>
           <Card variant="outlined">
             <CardContent>
-              <Stack direction="row" justifyContent="space-between" alignItems="baseline" sx={{ mb: 1 }}>
+              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 1 }}>
                 <Typography variant="h6">Bags</Typography>
                 <Typography variant="caption" color="text.secondary">
                   {restaurant.bags.length} configured
@@ -272,7 +272,7 @@ export function RestaurantDetail() {
       <Dialog open={showModal} onClose={() => setShowModal(false)}>
         <DialogTitle>{nextStatus === 'APPROVED' ? 'Approve restaurant' : 'Suspend restaurant'}</DialogTitle>
         <DialogContent>
-          <Stack direction="row" spacing={1} alignItems="center">
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <Typography>
               Set <strong>{restaurant.name}</strong> to
             </Typography>

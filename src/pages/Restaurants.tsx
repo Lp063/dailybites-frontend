@@ -75,7 +75,7 @@ export function Restaurants() {
         </Typography>
       </Box>
 
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} justifyContent="space-between">
+      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ justifyContent: 'space-between' }}>
         <Box component="form" onSubmit={onSearch} sx={{ display: 'flex', gap: 1 }}>
           <TextField
             size="small"
@@ -89,7 +89,7 @@ export function Restaurants() {
           </Button>
         </Box>
 
-        <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
+        <Stack direction="row" component="div" spacing={1} sx={{ flexWrap: 'wrap' }}>
           {STATUS_FILTERS.map((value) => (
             <Chip
               key={value}
@@ -155,7 +155,7 @@ export function Restaurants() {
       </Card>
 
       {!loading && items.length > 0 && totalPages > 1 ? (
-        <Stack direction="row" justifyContent="center">
+        <Stack direction="row" sx={{ justifyContent: 'center' }}>
           <Pagination count={totalPages} page={page} onChange={(_, value) => setPage(value)} />
         </Stack>
       ) : null}

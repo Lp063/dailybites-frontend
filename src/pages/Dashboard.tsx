@@ -66,7 +66,7 @@ export function Dashboard() {
 
   return (
     <Stack spacing={3}>
-      <Stack direction="row" alignItems="center" justifyContent="space-between">
+      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
         <Box>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
             Dashboard KPIs
@@ -91,7 +91,7 @@ export function Dashboard() {
         <Grid size={{ xs: 12, md: 8 }}>
           <Card variant="outlined">
             <CardContent>
-              <Stack direction="row" justifyContent="space-between" alignItems="baseline" sx={{ mb: 1 }}>
+             <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 1 }}>
                 <Typography variant="h6">Revenue trend</Typography>
                 <Typography variant="caption" color="text.secondary">
                   Last 30 days
@@ -122,7 +122,7 @@ export function Dashboard() {
         <Grid size={{ xs: 12, md: 4 }}>
           <Card variant="outlined">
             <CardContent>
-              <Stack direction="row" justifyContent="space-between" alignItems="baseline" sx={{ mb: 1 }}>
+              <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 1 }}>
                 <Typography variant="h6">Status mix</Typography>
                 <Typography variant="caption" color="text.secondary">
                   Orders (30 days)

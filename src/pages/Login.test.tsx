@@ -20,6 +20,7 @@ function renderLogin() {
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/" element={<div>Dashboard Landing</div>} />
+            <Route path="/restaurant" element={<div>Restaurant Landing</div>} />
           </Routes>
         </MemoryRouter>
       </AuthProvider>
@@ -35,13 +36,14 @@ describe('Login', () => {
 
   it('renders the login form', () => {
     renderLogin();
-    expect(screen.getByRole('heading', { name: 'Admin Login' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'DailyBites Login' })).toBeInTheDocument();
+    expect(screen.getByText('Admin and restaurant partner access')).toBeInTheDocument();
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
   });
 
-  it('logs in successfully as ADMIN and navigates to dashboard', async () => {
+  it('logs in successfully as ADMIN and navigates to the dashboard', async () => {
     (authApi.login as any).mockResolvedValueOnce({
       success: true,
       data: { user: { role: 'ADMIN' }, accessToken: 'tok-123', refreshToken: 'refresh-123' },
@@ -55,7 +57,7 @@ describe('Login', () => {
     expect(await screen.findByText('Dashboard Landing')).toBeInTheDocument();
   });
 
-  it('rejects non-admin roles with an error message', async () => {
+  it('logs in successfully as RESTAURANT and navigates to the partner portal', async () => {
     (authApi.login as any).mockResolvedValueOnce({
       success: true,
       data: { user: { role: 'RESTAURANT' }, accessToken: 'tok-456', refreshToken: 'refresh-456' },
@@ -66,7 +68,41 @@ describe('Login', () => {
     await userEvent.type(screen.getByLabelText(/password/i), 'Password123!');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    expect(await screen.findByText('Admin access required')).toBeInTheDocument();
+    expect(await screen.findByText('Restaurant Landing')).toBeInTheDocument();
+  });
+
+  it('rejects CUSTOMER role logins with a coming-soon message', async () => {
+    (authApi.login as any).mockResolvedValueOnce({
+      success: true,
+      data: { user: { role: 'CUSTOMER' }, accessToken: 'tok-789', refreshToken: 'refresh-789' },
+    });
+
+    renderLogin();
+    await userEvent.type(screen.getByLabelText(/email/i), 'customer1@example.com');
+    await userEvent.type(screen.getByLabelText(/password/i), 'Password123!');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(
+      await screen.findByText(
+        'Customer login is coming soon. Please use the mobile app once available.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('rejects an unrecognized role with a not-supported message', async () => {
+    (authApi.login as any).mockResolvedValueOnce({
+      success: true,
+      data: { user: { role: 'MODERATOR' }, accessToken: 'tok-000', refreshToken: 'refresh-000' },
+    });
+
+    renderLogin();
+    await userEvent.type(screen.getByLabelText(/email/i), 'someone@example.com');
+    await userEvent.type(screen.getByLabelText(/password/i), 'Password123!');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(
+      await screen.findByText('This account role is not supported on this platform yet.')
+    ).toBeInTheDocument();
   });
 
   it('shows an error message when the API call fails', async () => {
@@ -94,7 +130,7 @@ describe('Login', () => {
     expect(screen.getByRole('button', { name: 'Signing in...' })).toBeDisabled();
     resolveLogin!({
       success: true,
-      data: { user: { role: 'ADMIN' }, accessToken: 'tok-789', refreshToken: 'refresh-789' },
+      data: { user: { role: 'ADMIN' }, accessToken: 'tok-999', refreshToken: 'refresh-999' },
     });
     await screen.findByText('Dashboard Landing');
   });
