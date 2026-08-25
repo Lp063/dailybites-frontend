@@ -325,6 +325,9 @@ export function RestaurantDetail() {
           </Typography>
         </Box>
         <Stack direction="row" component="div" spacing={1}>
+          <Button variant="outlined" onClick={openEditDialog}>
+            Edit profile
+          </Button>
           {restaurant.status !== 'APPROVED' ? (
             <Button
               variant="contained"
