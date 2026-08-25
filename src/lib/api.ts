@@ -132,6 +132,21 @@ export type Paginated<T> = {
   };
 };
 
+export const BAG_CATEGORIES = [
+  'MEALS',
+  'BREAD_PASTRIES',
+  'GROCERIES',
+  'FLOWER_PLANTS',
+  'PET_FOOD',
+  'OTHER',
+] as const;
+
+export type BagCategory = (typeof BAG_CATEGORIES)[number];
+
+export const BAG_SIZES = ['SMALL', 'MEDIUM', 'LARGE'] as const;
+
+export type BagSize = (typeof BAG_SIZES)[number];
+
 export type UpdateRestaurantPayload = {
   name?: string;
   description?: string;
@@ -207,6 +222,105 @@ export type UpdateSchedulePayload = {
 export const restaurantApi = {
   async updateSchedule(id: string, payload: UpdateSchedulePayload) {
     const { data } = await api.put(`/restaurants/${id}/schedule`, payload);
+    return data;
+  },
+};
+
+export type BagListItem = {
+  id: string;
+  size: string;
+  category: string;
+  displayValue: string;
+  sellingPrice: string | number;
+  quantity: number;
+  quantityRemaining: number;
+  isActive: boolean;
+};
+
+export type BagDetail = {
+  id: string;
+  restaurantId: string;
+  size: string;
+  category: string;
+  description: string | null;
+  estimatedValueMin: string | number;
+  displayValue: string;
+  sellingPrice: string | number;
+  quantity: number;
+  quantityRemaining: number;
+  pickupStart: string;
+  pickupEnd: string;
+  isActive: boolean;
+  soldOrLockedAt: string | null;
+  count?: {
+    orders: number;
+  };
+};
+
+export type CreateBagPayload = {
+  size: BagSize;
+  category: BagCategory;
+  description?: string;
+  estimatedValueMin: number;
+  pickupStart: string;
+  pickupDurationMinutes: number;
+  quantity: number;
+  sellingPrice: number;
+};
+
+export type UpdateBagPayload = {
+  description?: string;
+  quantity?: number;
+  sellingPrice?: number;
+  pickupStart?: string;
+  pickupDurationMinutes?: number;
+  isActive?: boolean;
+};
+
+export const bagApi = {
+  async listBags(
+    restaurantId: string,
+    params?: { category?: string; isActive?: 'true' | 'false'; page?: number; limit?: number }
+  ) {
+    const { data } = await api.get<{
+      success: boolean;
+      data: Paginated<BagListItem>;
+    }>(`/restaurants/${restaurantId}/bags`, { params });
+
+    return data;
+  },
+
+  async getBag(restaurantId: string, bagId: string) {
+    const { data } = await api.get<{ success: boolean; data: BagDetail }>(
+      `/restaurants/${restaurantId}/bags/${bagId}`
+    );
+
+    return data;
+  },
+
+  async createBag(restaurantId: string, payload: CreateBagPayload) {
+    const { data } = await api.post<{ success: boolean; data: BagDetail }>(
+      `/restaurants/${restaurantId}/bags`,
+      payload
+    );
+
+    return data;
+  },
+
+  async updateBag(restaurantId: string, bagId: string, payload: UpdateBagPayload) {
+    const { data } = await api.patch<{ success: boolean; data: BagDetail }>(
+      `/restaurants/${restaurantId}/bags/${bagId}`,
+      payload
+    );
+
+    return data;
+  },
+
+  async deactivateBag(restaurantId: string, bagId: string) {
+    const { data } = await api.delete<{ success: boolean }>(
+      `/restaurants/${restaurantId}/bags/${bagId}`
+    );
+
     return data;
   },
 };
