@@ -23,10 +23,6 @@ export type NavItem = {
   end?: boolean;
 };
 
-// Shared active-route matching logic — root paths ('/', '/restaurant',
-// '/customer') require an exact match so they don't stay highlighted when
-// a nested route (e.g. '/restaurant/settings') is active; every other path
-// matches by prefix so nested routes still highlight their parent nav item.
 export function getActiveLabel(navItems: NavItem[], pathname: string): string {
   const isRootPath = (to: string) => navItems.some((item) => item.to === to && item.end !== false) === false
     ? false
@@ -45,6 +41,7 @@ type PortalSidebarProps = {
   brandTitle: string;
   brandSubtitle: string;
   navItems: NavItem[];
+  settingsItem: NavItem;
   expanded: boolean;
   onExpand: () => void;
   onCollapse: () => void;
@@ -166,8 +163,13 @@ export function PortalSidebar({
       </List>
 
       <Divider />
-
+      
       <Box sx={{ py: 1 }}>
+        {/*renderRow(settingsItem.to, <settingsItem.icon fontSize="small" />, settingsItem.label, {
+          component: NavLink,
+          to: settingsItem.to,
+        })*/
+        }
         {renderRow('theme-toggle', <ThemeIcon fontSize="small" />, themeLabel, {
           onClick: onToggleTheme,
           role: 'button',

@@ -39,12 +39,13 @@ describe('RestaurantLayout', () => {
     expect(screen.queryByText('Logout')).not.toBeInTheDocument();
   });
 
-  it('expands and reveals all seven nav labels on hover, then collapses on mouse leave', async () => {
+  it('expands and reveals all eight nav labels on hover, then collapses on mouse leave', async () => {
     renderRestaurantLayout();
     const nav = screen.getByRole('navigation', { name: 'Restaurant navigation' });
 
     await userEvent.hover(nav);
     expect(await screen.findByText('DailyBites')).toBeInTheDocument();
+    expect(screen.getByText('Schedule')).toBeInTheDocument();
     expect(screen.getByText('Performance')).toBeInTheDocument();
     expect(screen.getByText('Financials')).toBeInTheDocument();
     expect(screen.getByText('Milestones')).toBeInTheDocument();
