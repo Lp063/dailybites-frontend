@@ -201,7 +201,7 @@ export type RestaurantMeResponse = {
     isActive: boolean;
     soldOrLockedAt?: string | null;
   }[];
-  count: {
+  _count: {
     orders: number;
   };
 };

@@ -199,7 +199,7 @@ export function Profile() {
     ['Sole proprietor', restaurant.isSoleProprietor ? 'Yes' : 'No'],
     ['NZBN', restaurant.nzbn],
     ['GST', restaurant.gstNumber],
-    ['Total orders', restaurant.count.orders],
+    ['Total orders', restaurant._count.orders],
   ];
 
   return (
