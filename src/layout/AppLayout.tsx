@@ -28,7 +28,7 @@ export default function AppLayout() {
   const location = useLocation();
   const [expanded, setExpanded] = useState(false);
 
-  const activeLabel = getActiveLabel(navItems, location.pathname);
+  const activeLabel = getActiveLabel([...navItems, settingsItem], location.pathname);
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>

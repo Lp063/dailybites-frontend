@@ -5,14 +5,15 @@ import CustomerLayout from './CustomerLayout';
 import { AuthProvider } from '../context/AuthContext';
 import { ThemeProvider } from '../context/ThemeContext';
 
-function renderCustomerLayout() {
+function renderCustomerLayout(initialPath = '/customer') {
   return render(
     <ThemeProvider>
       <AuthProvider>
-        <MemoryRouter initialEntries={['/customer']}>
+        <MemoryRouter initialEntries={[initialPath]}>
           <Routes>
             <Route element={<CustomerLayout />}>
               <Route path="/customer" element={<div>Welcome Content</div>} />
+              <Route path="/customer/settings" element={<div>Settings Content</div>} />
             </Route>
           </Routes>
         </MemoryRouter>
@@ -36,10 +37,18 @@ describe('CustomerLayout', () => {
 
     await userEvent.hover(nav);
 
-    // Scoped to the nav landmark to avoid colliding with the topbar
-    // heading, which also renders the active route's label ("Home").
-    expect(await within(nav).findByText('Home')).toBeInTheDocument();
+    // Nav label matches the corrected spec: "bags/restaurant", not "Home".
+    expect(await within(nav).findByText('Bags/Restaurant')).toBeInTheDocument();
+
+    // Settings lives in the fixed footer alongside theme toggle and logout.
+    expect(within(nav).getByText('Settings')).toBeInTheDocument();
     expect(within(nav).getByText('Logout')).toBeInTheDocument();
+  });
+
+  it('shows the correct page title in the topbar based on current route', () => {
+    renderCustomerLayout('/customer/settings');
+    expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    expect(screen.getByText('Settings Content')).toBeInTheDocument();
   });
 
   it('calls logout and clears the stored token when Logout is clicked', async () => {

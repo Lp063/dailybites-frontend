@@ -24,10 +24,6 @@ export type NavItem = {
 };
 
 export function getActiveLabel(navItems: NavItem[], pathname: string): string {
-  const isRootPath = (to: string) => navItems.some((item) => item.to === to && item.end !== false) === false
-    ? false
-    : true;
-
   const match = navItems.find((item) => {
     const isRoot = item.end ?? navItems[0]?.to === item.to;
     return isRoot ? pathname === item.to : pathname.startsWith(item.to);
@@ -55,6 +51,7 @@ export function PortalSidebar({
   brandTitle,
   brandSubtitle,
   navItems,
+  settingsItem,
   expanded,
   onExpand,
   onCollapse,
@@ -63,11 +60,25 @@ export function PortalSidebar({
   onLogout,
 }: PortalSidebarProps) {
   const width = expanded ? DRAWER_WIDTH_EXPANDED : DRAWER_WIDTH_COLLAPSED;
-
   const themeLabel = theme === 'dark' ? 'Light mode' : 'Dark mode';
   const ThemeIcon = theme === 'dark' ? LightModeIcon : DarkModeIcon;
 
-  function renderRow(key: string, icon: JSX.Element, label: string, extraProps: Record<string, unknown>) {
+  const rowSx = {
+    borderRadius: 1,
+    mx: 1,
+    '&.active': {
+      bgcolor: 'action.selected',
+      '& .MuiListItemIcon-root': { color: 'primary.main' },
+      '& .MuiListItemText-primary': { fontWeight: 600 },
+    },
+  } as const;
+
+  function renderRow(
+    key: string,
+    icon: JSX.Element,
+    label: string,
+    extraProps: Record<string, unknown>
+  ) {
     const row = (
       <ListItemButton key={key} aria-label={label} sx={rowSx} {...extraProps}>
         <ListItemIcon sx={{ minWidth: 0, justifyContent: 'center', mr: expanded ? 2 : 0 }}>
@@ -83,16 +94,6 @@ export function PortalSidebar({
       </Tooltip>
     );
   }
-
-  const rowSx = {
-    borderRadius: 1,
-    mx: 1,
-    '&.active': {
-      bgcolor: 'action.selected',
-      '& .MuiListItemIcon-root': { color: 'primary.main' },
-      '& .MuiListItemText-primary': { fontWeight: 600 },
-    },
-  } as const;
 
   return (
     <Box
@@ -163,6 +164,7 @@ export function PortalSidebar({
       </List>
 
       <Divider />
+<<<<<<< Updated upstream
       
       <Box sx={{ py: 1 }}>
         {/*renderRow(settingsItem.to, <settingsItem.icon fontSize="small" />, settingsItem.label, {
@@ -170,6 +172,13 @@ export function PortalSidebar({
           to: settingsItem.to,
         })*/
         }
+=======
+      <Box sx={{ py: 1 }}>
+        {renderRow(settingsItem.to, <settingsItem.icon fontSize="small" />, settingsItem.label, {
+          component: NavLink,
+          to: settingsItem.to,
+        })}
+>>>>>>> Stashed changes
         {renderRow('theme-toggle', <ThemeIcon fontSize="small" />, themeLabel, {
           onClick: onToggleTheme,
           role: 'button',

@@ -10,6 +10,9 @@ import RestaurantLayout from './layout/RestaurantLayout';
 import CustomerLayout from './layout/CustomerLayout';
 import { Profile } from './pages/restaurant/Profile';
 import { Settings } from './pages/restaurant/Settings';
+import { Bags } from './pages/restaurant/Bags';
+import { BagDetail } from './pages/restaurant/BagDetail';
+import { BagSchedule } from './pages/restaurant/BagSchedule';
 import { PortalComingSoon } from './pages/restaurant/PortalComingSoon';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet';
@@ -75,6 +78,9 @@ export function App() {
               />
             }
           />
+          <Route path="/restaurant/bags" element={<Bags />} />
+          <Route path="/restaurant/bags/:bagId" element={<BagDetail />} />
+          <Route path="/restaurant/bags/:bagId/schedule" element={<BagSchedule />} />
           <Route path="/restaurant/settings" element={<Settings />} />
           <Route
             path="/restaurant/help-center"
