@@ -41,25 +41,11 @@ describe('RestaurantLayout', () => {
     expect(screen.queryByText('Logout')).not.toBeInTheDocument();
   });
 
-<<<<<<< Updated upstream
-  it('expands and reveals all eight nav labels on hover, then collapses on mouse leave', async () => {
-=======
   it('expands and reveals all top nav labels plus the footer Settings item on hover', async () => {
->>>>>>> Stashed changes
     renderRestaurantLayout();
     const nav = screen.getByRole('navigation', { name: 'Restaurant navigation' });
 
     await userEvent.hover(nav);
-<<<<<<< Updated upstream
-    expect(await screen.findByText('DailyBites')).toBeInTheDocument();
-    expect(screen.getByText('Schedule')).toBeInTheDocument();
-    expect(screen.getByText('Performance')).toBeInTheDocument();
-    expect(screen.getByText('Financials')).toBeInTheDocument();
-    expect(screen.getByText('Milestones')).toBeInTheDocument();
-    expect(screen.getByText('Settings')).toBeInTheDocument();
-    expect(screen.getByText('Help center')).toBeInTheDocument();
-    expect(screen.getByText('Referral management')).toBeInTheDocument();
-=======
     expect(await within(nav).findByText('DailyBites')).toBeInTheDocument();
     expect(within(nav).getByText('Bags')).toBeInTheDocument();
     expect(within(nav).getByText('Performance')).toBeInTheDocument();
@@ -73,7 +59,6 @@ describe('RestaurantLayout', () => {
     expect(within(nav).getByText('Settings')).toBeInTheDocument();
     expect(within(nav).getByText('Dark mode')).toBeInTheDocument();
     expect(within(nav).getByText('Logout')).toBeInTheDocument();
->>>>>>> Stashed changes
 
     await userEvent.unhover(nav);
     expect(within(nav).queryByText('Settings')).not.toBeInTheDocument();

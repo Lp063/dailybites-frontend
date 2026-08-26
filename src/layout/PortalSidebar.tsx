@@ -164,21 +164,11 @@ export function PortalSidebar({
       </List>
 
       <Divider />
-<<<<<<< Updated upstream
-      
-      <Box sx={{ py: 1 }}>
-        {/*renderRow(settingsItem.to, <settingsItem.icon fontSize="small" />, settingsItem.label, {
-          component: NavLink,
-          to: settingsItem.to,
-        })*/
-        }
-=======
       <Box sx={{ py: 1 }}>
         {renderRow(settingsItem.to, <settingsItem.icon fontSize="small" />, settingsItem.label, {
           component: NavLink,
           to: settingsItem.to,
         })}
->>>>>>> Stashed changes
         {renderRow('theme-toggle', <ThemeIcon fontSize="small" />, themeLabel, {
           onClick: onToggleTheme,
           role: 'button',
