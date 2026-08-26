@@ -162,6 +162,50 @@ export type UpdateRestaurantPayload = {
   isSoleProprietor?: boolean;
 };
 
+// Shape returned by GET /restaurants/me — mirrors the RestaurantDetailData
+// shape used in the admin RestaurantDetail.tsx page, since both endpoints
+// are backed by the same restaurantService query shape on the backend.
+export type RestaurantMeResponse = {
+  id: string;
+  name: string;
+  description: string | null;
+  status: string;
+  category: string;
+  addressStreet: string | null;
+  addressCity: string | null;
+  addressPostcode: string | null;
+  contactNumber: string | null;
+  email: string | null;
+  businessLegalName: string | null;
+  nzbn: string | null;
+  gstNumber: string | null;
+  isSoleProprietor: boolean;
+  users: {
+    email: string;
+    createdAt: string;
+  };
+  schedules: {
+    dayOfWeek: number;
+    enabled: boolean;
+    startTime: string;
+    endTime: string;
+  }[];
+  bags: {
+    id: string;
+    size: string;
+    category: string;
+    displayValue: string;
+    sellingPrice: string | number;
+    quantity: number;
+    quantityRemaining: number;
+    isActive: boolean;
+    soldOrLockedAt?: string | null;
+  }[];
+  _count: {
+    orders: number;
+  };
+};
+
 export const authApi = {
   async login(payload: { email: string; password: string }) {
     const { data } = await api.post('/auth/login', payload);
@@ -222,6 +266,30 @@ export type UpdateSchedulePayload = {
 export const restaurantApi = {
   async updateSchedule(id: string, payload: UpdateSchedulePayload) {
     const { data } = await api.put(`/restaurants/${id}/schedule`, payload);
+    return data;
+  },
+
+  // GET /restaurants/me — no ID param; the backend resolves the restaurant
+  // from the authenticated RESTAURANT user's JWT (req.user.userId), via
+  // restaurantService.getRestaurantByUserId on the backend.
+  async getMe() {
+    const { data } = await api.get<{ success: boolean; data: RestaurantMeResponse }>(
+      '/restaurants/me'
+    );
+
+    return data;
+  },
+
+  // PUT /restaurants/:id — reuses the same endpoint adminApi.updateRestaurant
+  // calls; the backend's authorize() middleware allows both RESTAURANT (own
+  // profile, enforced by restaurant.userId === userId in the service layer)
+  // and ADMIN (any profile) to call this route.
+  async updateProfile(id: string, payload: UpdateRestaurantPayload) {
+    const { data } = await api.put<{ success: boolean; data: RestaurantMeResponse }>(
+      `/restaurants/${id}`,
+      payload
+    );
+
     return data;
   },
 };

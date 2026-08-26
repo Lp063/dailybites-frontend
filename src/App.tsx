@@ -7,15 +7,15 @@ import UsersPage from './pages/admin/Users';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import AppLayout from './layout/AppLayout';
 import RestaurantLayout from './layout/RestaurantLayout';
-
-function RestaurantPortalLanding() {
-  return (
-    <div>
-      <h2>Welcome to the DailyBites Partner Portal</h2>
-      <p>Your restaurant profile, schedule, bags, and orders will appear here.</p>
-    </div>
-  );
-}
+import CustomerLayout from './layout/CustomerLayout';
+import { Profile } from './pages/restaurant/Profile';
+import { Settings } from './pages/restaurant/Settings';
+import { PortalComingSoon } from './pages/restaurant/PortalComingSoon';
+import TrendingUpIcon from '@mui/icons-material/TrendingUp';
+import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet';
+import FlagIcon from '@mui/icons-material/Flag';
+import HelpOutlinedIcon from '@mui/icons-material/HelpOutlined';
+import CardGiftcardIcon from '@mui/icons-material/CardGiftcard';
 
 function CustomerPortalLanding() {
   return (
@@ -42,12 +42,65 @@ export function App() {
 
       <Route element={<ProtectedRoute allowedRoles={['RESTAURANT']} />}>
         <Route element={<RestaurantLayout />}>
-          <Route path="/restaurant" element={<RestaurantPortalLanding />} />
+          <Route path="/restaurant" element={<Profile />} />
+          <Route
+            path="/restaurant/performance"
+            element={
+              <PortalComingSoon
+                title="Performance"
+                description="Order volume, pickup rates, and demand trends for your restaurant will appear here once restaurant-owner analytics (Task 18) ships."
+                icon={<TrendingUpIcon fontSize="inherit" />}
+              />
+            }
+          />
+          <Route
+            path="/restaurant/financials"
+            element={
+              <PortalComingSoon
+                title="Financials"
+                description="Revenue, payouts, and settlement history will appear here once restaurant-owner analytics (Task 18) ships."
+                icon={<AccountBalanceWalletIcon fontSize="inherit" />}
+              />
+            }
+          />
+          <Route
+            path="/restaurant/milestones"
+            element={
+              <PortalComingSoon
+                title="Milestones"
+                description="Milestones and achievements for your restaurant are planned but not yet specced or built."
+                icon={<FlagIcon fontSize="inherit" />}
+              />
+            }
+          />
+          <Route path="/restaurant/settings" element={<Settings />} />
+          <Route
+            path="/restaurant/help-center"
+            element={
+              <PortalComingSoon
+                title="Help center"
+                description="Support articles and contact options for restaurant partners are planned but not yet specced or built."
+                icon={<HelpOutlinedIcon fontSize="inherit" />}
+              />
+            }
+          />
+          <Route
+            path="/restaurant/referrals"
+            element={
+              <PortalComingSoon
+                title="Referral management"
+                description="Referral tracking and rewards for restaurant partners are planned but not yet specced or built."
+                icon={<CardGiftcardIcon fontSize="inherit" />}
+              />
+            }
+          />
         </Route>
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={['CUSTOMER']} />}>
-        <Route path="/customer" element={<CustomerPortalLanding />} />
+        <Route element={<CustomerLayout />}>
+          <Route path="/customer" element={<CustomerPortalLanding />} />
+        </Route>
       </Route>
 
       <Route path="*" element={<Navigate to="/login" replace />} />
