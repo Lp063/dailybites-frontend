@@ -4,20 +4,12 @@ import AppBar from '@mui/material/AppBar';
 import Toolbar from '@mui/material/Toolbar';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-<<<<<<< Updated upstream
-import HomeIcon from '@mui/icons-material/Home';
-=======
 import StorefrontIcon from '@mui/icons-material/Storefront';
->>>>>>> Stashed changes
 import SettingsIcon from '@mui/icons-material/Settings';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { PortalSidebar, DRAWER_WIDTH_COLLAPSED, getActiveLabel, type NavItem } from './PortalSidebar';
 
-<<<<<<< Updated upstream
-
-=======
->>>>>>> Stashed changes
 const navItems: NavItem[] = [
   { to: '/customer', label: 'Bags/Restaurant', icon: StorefrontIcon, end: true },
 ];

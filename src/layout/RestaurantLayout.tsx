@@ -19,11 +19,7 @@ import { PortalSidebar, DRAWER_WIDTH_COLLAPSED, getActiveLabel, type NavItem } f
 
 const navItems: NavItem[] = [
   { to: '/restaurant', label: 'Dashboard', icon: DashboardIcon, end: true },
-<<<<<<< Updated upstream
-  { to: '/restaurant/schedule', label: 'Schedule', icon: ScheduleIcon },
-=======
   { to: '/restaurant/bags', label: 'Bags', icon: StorefrontIcon },
->>>>>>> Stashed changes
   { to: '/restaurant/performance', label: 'Performance', icon: TrendingUpIcon },
   { to: '/restaurant/financials', label: 'Financials', icon: AccountBalanceWalletIcon },
   { to: '/restaurant/milestones', label: 'Milestones', icon: FlagIcon },
@@ -54,7 +50,6 @@ export default function RestaurantLayout() {
         navItems={navItems}
         settingsItem={settingsItem}
         expanded={expanded}
-        settingsItem={settingsItem}
         onExpand={() => setExpanded(true)}
         onCollapse={() => setExpanded(false)}
         theme={theme}
