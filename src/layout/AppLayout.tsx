@@ -8,6 +8,7 @@ import DashboardIcon from '@mui/icons-material/Dashboard';
 import StorefrontIcon from '@mui/icons-material/Storefront';
 import PeopleIcon from '@mui/icons-material/People';
 import FactCheckIcon from '@mui/icons-material/FactCheck';
+import SettingsIcon from '@mui/icons-material/Settings';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { PortalSidebar, DRAWER_WIDTH_COLLAPSED, getActiveLabel, type NavItem } from './PortalSidebar';
@@ -19,13 +20,15 @@ const navItems: NavItem[] = [
   { to: '/audit-logs', label: 'Audit logs', icon: FactCheckIcon },
 ];
 
+const settingsItem: NavItem = { to: '/settings', label: 'Settings', icon: SettingsIcon };
+
 export default function AppLayout() {
   const { logout } = useAuth();
   const { theme, toggle } = useTheme();
   const location = useLocation();
   const [expanded, setExpanded] = useState(false);
 
-  const activeLabel = getActiveLabel(navItems, location.pathname);
+  const activeLabel = getActiveLabel([...navItems, settingsItem], location.pathname);
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
@@ -34,6 +37,7 @@ export default function AppLayout() {
         brandTitle="DailyBites"
         brandSubtitle="Admin console"
         navItems={navItems}
+        settingsItem={settingsItem}
         expanded={expanded}
         onExpand={() => setExpanded(true)}
         onCollapse={() => setExpanded(false)}

@@ -10,12 +10,16 @@ import RestaurantLayout from './layout/RestaurantLayout';
 import CustomerLayout from './layout/CustomerLayout';
 import { Profile } from './pages/restaurant/Profile';
 import { Settings } from './pages/restaurant/Settings';
+import { Bags } from './pages/restaurant/Bags';
+import { BagDetail } from './pages/restaurant/BagDetail';
+import { BagSchedule } from './pages/restaurant/BagSchedule';
 import { PortalComingSoon } from './pages/restaurant/PortalComingSoon';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet';
 import FlagIcon from '@mui/icons-material/Flag';
 import HelpOutlinedIcon from '@mui/icons-material/HelpOutlined';
 import CardGiftcardIcon from '@mui/icons-material/CardGiftcard';
+import { Schedule } from './pages/restaurant/Schedule';
 
 function CustomerPortalLanding() {
   return (
@@ -43,6 +47,7 @@ export function App() {
       <Route element={<ProtectedRoute allowedRoles={['RESTAURANT']} />}>
         <Route element={<RestaurantLayout />}>
           <Route path="/restaurant" element={<Profile />} />
+          <Route path="/restaurant/schedule" element={<Schedule />} />
           <Route
             path="/restaurant/performance"
             element={
@@ -73,6 +78,9 @@ export function App() {
               />
             }
           />
+          <Route path="/restaurant/bags" element={<Bags />} />
+          <Route path="/restaurant/bags/:bagId" element={<BagDetail />} />
+          <Route path="/restaurant/bags/:bagId/schedule" element={<BagSchedule />} />
           <Route path="/restaurant/settings" element={<Settings />} />
           <Route
             path="/restaurant/help-center"
@@ -100,6 +108,14 @@ export function App() {
       <Route element={<ProtectedRoute allowedRoles={['CUSTOMER']} />}>
         <Route element={<CustomerLayout />}>
           <Route path="/customer" element={<CustomerPortalLanding />} />
+          <Route 
+            path="/customer/settings" 
+            element={
+              <PortalComingSoon title="Settings" 
+                description="Profile Settings."
+                icon={<FlagIcon fontSize="inherit" />} />
+              }
+            />
         </Route>
       </Route>
 
