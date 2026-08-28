@@ -81,7 +81,7 @@ type RestaurantDetailData = {
     isActive: boolean;
     soldOrLockedAt?: string | null;
   }[];
-  count: {
+  _count: {
     orders: number;
   };
 };
@@ -510,7 +510,7 @@ export function RestaurantDetail() {
     ['Sole proprietor', restaurant.isSoleProprietor ? 'Yes' : 'No'],
     ['NZBN', restaurant.nzbn],
     ['GST', restaurant.gstNumber],
-    ['Total orders', restaurant.count.orders],
+    ['Total orders', restaurant._count.orders],
   ];
 
   const isBagFormValid =
