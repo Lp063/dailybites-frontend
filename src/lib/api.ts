@@ -132,6 +132,19 @@ export type Paginated<T> = {
   };
 };
 
+// Shape returned by GET /restaurants/:id/bags — the bag listing endpoint
+// returns { bags, total, page, limit, totalPages } from bag.service.ts,
+// NOT the generic { items, pagination } shape used by Paginated<T> above.
+// Do not reuse Paginated<T> here; that mismatch caused a runtime crash
+// (bags.length on undefined) when Bags.tsx read response.data.items.
+export type PaginatedBags<T> = {
+  bags: T[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+};
+
 export const BAG_CATEGORIES = [
   'MEALS',
   'BREAD_PASTRIES',
@@ -352,7 +365,7 @@ export const bagApi = {
   ) {
     const { data } = await api.get<{
       success: boolean;
-      data: Paginated<BagListItem>;
+      data: PaginatedBags<BagListItem>;
     }>(`/restaurants/${restaurantId}/bags`, { params });
 
     return data;
@@ -403,3 +416,47 @@ export function formatCurrency(value: number | undefined | null) {
     currency: 'NZD',
   }).format(value);
 }
+
+export type OrderListItem = {
+  id: string;
+  status: string;
+  quantity: number;
+  totalAmount: string | number;
+  pickupCode: string;
+  createdAt: string;
+  bags: { size: string; category: string; pickupStart: string; pickupEnd: string };
+  customers: { firstName: string; lastName: string; phoneNumber: string | null };
+};
+
+export type PaginatedOrders<T> = {
+  orders: T[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+};
+
+export const orderApi = {
+  async listIncoming(params?: {
+    status?: string;
+    from?: string;
+    to?: string;
+    sortDir?: 'asc' | 'desc';
+    page?: number;
+    limit?: number;
+  }) {
+    const { data } = await api.get<{ success: boolean; data: PaginatedOrders<OrderListItem> }>(
+      '/orders/restaurant/incoming',
+      { params }
+    );
+    return data;
+  },
+
+  async verifyPickup(orderId: string, pickupCode: string) {
+    const { data } = await api.post<{ success: boolean; data: OrderListItem }>(
+      `/orders/${orderId}/verify-pickup`,
+      { pickupCode }
+    );
+    return data;
+  },
+};

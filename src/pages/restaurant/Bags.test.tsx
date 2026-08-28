@@ -44,7 +44,7 @@ describe('Bags (Listing View)', () => {
 
   it('renders bag cards returned from the API', async () => {
     (restaurantApi.getMe as any).mockResolvedValueOnce({ data: { id: 'r1' } });
-    (bagApi.listBags as any).mockResolvedValueOnce({ data: { items: sampleBags } });
+    (bagApi.listBags as any).mockResolvedValueOnce({ data: { bags: sampleBags } });
 
     renderBags();
 
@@ -56,7 +56,7 @@ describe('Bags (Listing View)', () => {
 
   it('shows an empty state when there are no bags', async () => {
     (restaurantApi.getMe as any).mockResolvedValueOnce({ data: { id: 'r1' } });
-    (bagApi.listBags as any).mockResolvedValueOnce({ data: { items: [] } });
+    (bagApi.listBags as any).mockResolvedValueOnce({ data: { bags: [] } });
 
     renderBags();
 
@@ -76,7 +76,7 @@ describe('Bags (Listing View)', () => {
   it('navigates to the bag detail page when a card is clicked', async () => {
     const user = userEvent.setup();
     (restaurantApi.getMe as any).mockResolvedValueOnce({ data: { id: 'r1' } });
-    (bagApi.listBags as any).mockResolvedValueOnce({ data: { items: sampleBags } });
+    (bagApi.listBags as any).mockResolvedValueOnce({ data: { bags: sampleBags } });
 
     renderBags();
     await screen.findByText('Surprise bag');
@@ -92,8 +92,8 @@ describe('Bags (Listing View)', () => {
       .mockResolvedValueOnce({ data: { id: 'r1' } })
       .mockResolvedValueOnce({ data: { id: 'r1' } });
     (bagApi.listBags as any)
-      .mockResolvedValueOnce({ data: { items: [] } })
-      .mockResolvedValueOnce({ data: { items: sampleBags } });
+      .mockResolvedValueOnce({ data: { bags: [] } })
+      .mockResolvedValueOnce({ data: { bags: sampleBags } });
     (bagApi.createBag as any).mockResolvedValueOnce({ data: sampleBags[0] });
 
     renderBags();
