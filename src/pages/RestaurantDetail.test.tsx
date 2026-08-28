@@ -70,7 +70,7 @@ const baseRestaurant = {
       isActive: true,
     },
   ],
-  count: {
+  _count: {
     orders: 42,
   },
 };

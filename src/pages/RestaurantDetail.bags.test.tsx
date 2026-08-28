@@ -68,7 +68,7 @@ const baseRestaurant = {
       soldOrLockedAt: null,
     },
   ],
-  count: { orders: 42 },
+  _count: { orders: 42 },
 };
 
 describe('RestaurantDetail bag management', () => {
