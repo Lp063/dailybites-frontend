@@ -6,6 +6,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import StorefrontIcon from '@mui/icons-material/Storefront';
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet';
 import FlagIcon from '@mui/icons-material/Flag';
@@ -20,6 +21,7 @@ import { PortalSidebar, DRAWER_WIDTH_COLLAPSED, getActiveLabel, type NavItem } f
 const navItems: NavItem[] = [
   { to: '/restaurant', label: 'Dashboard', icon: DashboardIcon, end: true },
   { to: '/restaurant/bags', label: 'Bags', icon: StorefrontIcon },
+  { to: '/restaurant/orders', label: 'Orders', icon: ReceiptLongIcon },
   { to: '/restaurant/performance', label: 'Performance', icon: TrendingUpIcon },
   { to: '/restaurant/financials', label: 'Financials', icon: AccountBalanceWalletIcon },
   { to: '/restaurant/milestones', label: 'Milestones', icon: FlagIcon },

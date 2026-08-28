@@ -65,7 +65,7 @@ export function Bags() {
       setRestaurantId(me.data.id);
 
       const response = await bagApi.listBags(me.data.id);
-      setBags(response.data.items);
+      setBags(response.data.bags);
     } catch {
       setError('Unable to load your bags');
       setBags([]);
@@ -178,31 +178,30 @@ export function Bags() {
                     </Typography>
                   </Box>
                   <CardContent>
-                    <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 1 }}>
+                    <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                       <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
                         {bag.displayValue}
                       </Typography>
                       <Chip
-                        size="small"
                         label={bag.isActive ? 'Active' : 'Inactive'}
+                        size="small"
                         color={bag.isActive ? 'success' : 'default'}
                       />
                     </Stack>
                     <Typography variant="body2" color="text.secondary">
                       {categoryLabel(bag.category)} · {bag.size}
                     </Typography>
+
                     {/* Split into two separate Typography nodes so tests
                         can target the price and the quantity text
                         independently — a single combined string forces
                         exact-substring matching in RTL, which is brittle. */}
-                    <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
-                      <Typography variant="body2">
-                        {formatCurrency(Number(bag.sellingPrice))}
-                      </Typography>
-                      <Typography variant="body2">
-                        {bag.quantityRemaining}/{bag.quantity} left
-                      </Typography>
-                    </Stack>
+                    <Typography variant="body2">
+                      {formatCurrency(Number(bag.sellingPrice))}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {bag.quantityRemaining}/{bag.quantity} left
+                    </Typography>
                   </CardContent>
                 </CardActionArea>
               </Card>
@@ -211,7 +210,12 @@ export function Bags() {
         </Grid>
       )}
 
-      <Dialog open={showCreateDialog} onClose={() => !saving && setShowCreateDialog(false)} fullWidth maxWidth="md">
+      <Dialog
+        open={showCreateDialog}
+        onClose={() => !saving && setShowCreateDialog(false)}
+        fullWidth
+        maxWidth="md"
+      >
         <DialogTitle>Add bag</DialogTitle>
         <DialogContent>
           {saveError ? (
@@ -220,10 +224,17 @@ export function Bags() {
             </Alert>
           ) : null}
 
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, gap: 2, pt: 1 }}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+              gap: 2,
+              pt: 1,
+            }}
+          >
             <TextField
-              label="Size"
               select
+              label="Size"
               value={form.size}
               onChange={(e) => updateField('size', e.target.value as BagSize)}
               disabled={saving}
@@ -237,8 +248,8 @@ export function Bags() {
             </TextField>
 
             <TextField
-              label="Category"
               select
+              label="Category"
               value={form.category}
               onChange={(e) => updateField('category', e.target.value as BagCategory)}
               disabled={saving}
@@ -262,13 +273,13 @@ export function Bags() {
               sx={{ gridColumn: { md: '1 / -1' } }}
             />
 
-            {/* data-testid added on the underlying <input> via slotProps —
+            {/* data-testid added on the underlying input via slotProps —
                 MUI's outlined TextField renders the label text in more
                 than one DOM node (the floating label plus the notched
                 legend), which makes getByLabelText unreliable here even
                 with a selector filter. data-testid is deterministic. */}
             <TextField
-              label="Estimated value"
+              label="Estimated value ($)"
               type="number"
               value={form.estimatedValueMin}
               onChange={(e) => updateField('estimatedValueMin', e.target.value)}
@@ -279,7 +290,7 @@ export function Bags() {
             />
 
             <TextField
-              label="Selling price"
+              label="Selling price ($)"
               type="number"
               value={form.sellingPrice}
               onChange={(e) => updateField('sellingPrice', e.target.value)}
